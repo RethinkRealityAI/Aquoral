@@ -47,6 +47,10 @@
   "en": "MOISTURE ESCAPING",
   "fr": "PERTE D’HUMIDITÉ"
  },
+ "3bf260c56b00": {
+  "en": "Code {0}",
+  "fr": "Code {0}"
+ },
  "441f398575cf": {
   "en": "No signs of dry mouth",
   "fr": "Aucun signe de bouche sèche"
@@ -62,6 +66,10 @@
  "5966ee92f0cf": {
   "en": "How to use Aquoral",
   "fr": "Comment utiliser Aquoral"
+ },
+ "5ab38b058f70": {
+  "en": "Save {0}",
+  "fr": "Économisez {0}"
  },
  "5d86240963ac": {
   "en": "Spray before bed",
@@ -94,10 +102,6 @@
  "74d85e98c714": {
   "en": "Your mouth feels dry now and then, but it isn’t running your day.",
   "fr": "Votre bouche est sèche de temps à autre, mais cela ne perturbe pas vos journées."
- },
- "75f527181b57": {
-  "en": "Free",
-  "fr": "Gratuite"
  },
  "76b8b54d6930": {
   "en": "Use Aquoral before meetings, calls or long conversations.",

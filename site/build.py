@@ -9,7 +9,7 @@ Placeholders: {{icon:name}} inline Lucide-style icons, {{base}} relative root ("
   python3 build.py --artifact -> dist/ plus assets/js/models.js with the GLBs inlined as base64
                                  (artifact hosting does not serve .glb)
 """
-import base64, hashlib, json, pathlib, re, shutil, subprocess, sys
+import base64, hashlib, html, json, pathlib, re, shutil, subprocess, sys
 import i18n   # Canadian French: catalog + segmenter (site/i18n.py, workflow in site/i18n/README.md)
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -237,6 +237,8 @@ def layout(meta, body, base, lang='en', rel='index.html'):
 def render(text, base):
     text = re.sub(r'\{\{icon:([a-z-]+)(?::([a-z-]+))?\}\}', lambda m: icon(m.group(1), m.group(2) or 'icon'), text)
     text = re.sub(r'\{\{cause:([a-z-]+)\}\}', lambda m: cause_icon(m.group(1)), text)
+    if '{{shop}}' in text:   # Shopify checkout config (site/shop.json) for the order page, as an HTML attribute value
+        text = text.replace('{{shop}}', html.escape(json.dumps({k: v for k, v in json.loads((HERE / 'shop.json').read_text()).items() if not k.startswith('_')}), quote=True))
     return text.replace('{{base}}', base)
 
 def bundle_stage():

@@ -105,37 +105,51 @@ const T = (s, ...a) => ((window.AQ_T && window.AQ_T[s]) || s).replace(/\{(\d)\}/
     $$('[data-cat]').forEach(c => c.hidden = f !== 'all' && !c.dataset.cat.split(' ').includes(f));
   }));
 
-  /* Order flow (placeholder checkout) */
+  /* Order: choose a size, then hand off to Shopify checkout (headless; config from site/shop.json via data-shop).
+     Cart permalink: https://<shop>/cart/<variant>:<qty>?discount=CODE&locale=fr. Shopify re-checks price, code and tax. */
   const order = $('[data-order]');
   if (order) {
-    const fmt = n => n.toLocaleString(document.documentElement.lang || 'en-CA', { style: 'currency', currency: 'CAD' });
-    const qtyOut = $('output[name=qty]', order);
+    let shop = {}; try { shop = JSON.parse(order.dataset.shop || '{}'); } catch (e) {}
+    const lang = document.documentElement.lang || 'en-CA', fr = lang.startsWith('fr');
+    const fmt = n => n.toLocaleString(lang, { style: 'currency', currency: shop.currency || 'CAD', minimumFractionDigits: n % 1 ? 2 : 0 });
+    const opts = shop.options || {}, radios = $$('input[name=plan]', order), qtyOut = $('output[name=qty]', order), code = $('#cp', order);
     let qty = 1;
+    radios.forEach(r => { const o = opts[r.value]; const p = $('[data-price]', r.closest('.opt')); if (o && p) p.textContent = fmt(o.price); });
+    // "Save $X" on the box, against buying single canisters
+    const box = opts.box, single = opts.single, save = box && single ? single.price * box.canisters - box.price : 0, badge = $('[data-save]', order);
+    if (badge && save > 0) { badge.textContent = T('Save {0}', fmt(save)); badge.hidden = false; }
+    const pre = new URLSearchParams(location.search).get('coupon');   // from the assessment result (order.html?coupon=SURVEY)
+    if (pre && /^[A-Z0-9-]{3,30}$/i.test(pre)) { code.value = pre.toUpperCase(); $('[data-code-box]', order).open = true; }
+    const cleanCode = () => code.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     const update = () => {
-      const opt = $('input[name=plan]:checked', order);
-      const unit = parseFloat(opt.dataset.price), save = parseFloat(opt.dataset.save || 0);
-      const sub = unit * qty, disc = sub * save;
+      const r = $('input[name=plan]:checked', order), o = opts[r.value] || { price: 0 };
       qtyOut.value = qty;
-      $('[data-sum=sub]', order).textContent = fmt(sub);
-      $('[data-sum=disc]', order).textContent = disc ? '−' + fmt(disc) : fmt(0);
-      $('[data-sum=ship]', order).textContent = sub - disc >= 75 ? T('Free') : T('Calculated at checkout');
-      $('[data-sum=total]', order).textContent = fmt(sub - disc);
-      $('[data-sum=label]', order).textContent = `${qty} × ${opt.dataset.label}`;
+      $('[data-sum=label]', order).textContent = `${qty} × ${r.dataset.label}`;
+      $('[data-sum=sub]', order).textContent = fmt(o.price * qty);
+      $('[data-sum=total]', order).textContent = fmt(o.price * qty);
+      const c = cleanCode(); $('[data-sum=code-row]', order).hidden = !c; $('[data-sum=code]', order).textContent = T('Code {0}', c);
+      $$('[data-visual]', order).forEach(i => i.hidden = i.dataset.visual !== r.value);
     };
-    $$('input[name=plan]', order).forEach(i => i.addEventListener('change', update));
+    radios.forEach(i => i.addEventListener('change', update));
+    code.addEventListener('input', update);
     $('[data-qty=minus]', order).addEventListener('click', () => { qty = Math.max(1, qty - 1); update(); });
-    $('[data-qty=plus]', order).addEventListener('click', () => { qty = Math.min(12, qty + 1); update(); });
-    const steps = $$('[data-step]', order), stepper = $$('.stepper li', order);
-    const go = (n, scroll = true) => { steps.forEach((s, i) => s.hidden = i !== n); stepper.forEach((s, i) => { s.classList.toggle('on', i === n); s.classList.toggle('done', i < n); });
-      if (scroll) steps[n].querySelector('h2')?.focus?.({ preventScroll: true }); if (scroll) order.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-    $$('[data-next]', order).forEach(b => b.addEventListener('click', e => {
-      const cur = steps.findIndex(s => !s.hidden), form = steps[cur].querySelector('form') || steps[cur];
-      const invalid = $$('input[required], select[required]', form).find(i => !i.checkValidity());
-      if (invalid) { invalid.reportValidity(); return; }
-      go(cur + 1);
-    }));
-    $$('[data-back]', order).forEach(b => b.addEventListener('click', () => go(Math.max(0, steps.findIndex(s => !s.hidden) - 1))));
-    update(); go(0, false);
+    $('[data-qty=plus]', order).addEventListener('click', () => { qty = Math.min(10, qty + 1); update(); });
+    const btn = $('[data-checkout]', order);
+    if (!shop.open || !shop.domain) { btn.hidden = true; $('[data-checkout-note]', order).hidden = true; $('[data-closed]', order).hidden = false; }
+    btn.addEventListener('click', () => {
+      const missing = $$('[data-consent]', order).find(i => !i.checked);
+      if (missing) { missing.reportValidity(); missing.focus(); return; }
+      const o = opts[$('input[name=plan]:checked', order).value];
+      if (!o) return;
+      const q = new URLSearchParams(), c = cleanCode();
+      if (c) q.set('discount', c);
+      if (fr) q.set('locale', 'fr');
+      q.set('ref', 'aquoralspray.ca');
+      btn.setAttribute('aria-busy', 'true'); btn.disabled = true;
+      setTimeout(() => { btn.disabled = false; btn.removeAttribute('aria-busy'); }, 4000);   // bfcache / back button
+      location.href = `https://${shop.domain}/cart/${o.variant}:${qty}?${q}`;
+    });
+    update();
   }
 })();
 

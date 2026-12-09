@@ -1,0 +1,10 @@
+{
+  "_readme": "Shopify checkout for the order page (headless: the site stays on Netlify). Prices here are only what the page SHOWS; Shopify charges its own price, so change both together. Variant ids: Shopify admin > Products > Aquoral > variant (number at the end of the URL). Set open to false to show 'Checkout opens soon' instead of sending buyers to Shopify.",
+  "domain": "k5xnbn-6y.myshopify.com",
+  "open": true,
+  "currency": "CAD",
+  "options": {
+    "box":    { "variant": "68558843674857", "price": 85, "canisters": 2 },
+    "single": { "variant": "68558843642089", "price": 50, "canisters": 1 }
+  }
+}
