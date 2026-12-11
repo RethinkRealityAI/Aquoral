@@ -7,13 +7,17 @@
   "en": "Increase quantity",
   "fr": "Augmenter la quantité"
  },
+ "078d8f320aee": {
+  "en": "Aquoral two-pack box with a 10 mL spray canister",
+  "fr": "Boîte Aquoral de deux flacons avec un flacon vaporisateur de 10 mL"
+ },
+ "0b7e2b445ad7": {
+  "en": "2 × 10 mL canisters in one box",
+  "fr": "2 flacons de 10 mL dans une boîte"
+ },
  "1d4d43cc6f3a": {
   "en": "Use",
   "fr": "Utilisation"
- },
- "1e4900ee8681": {
-  "en": "1 canister",
-  "fr": "1 flacon"
  },
  "2bcdcba5d33e": {
   "en": "Online ordering is almost ready. Please check back soon, or <1>contact us</1> to be told when it opens.",
@@ -35,10 +39,6 @@
   "en": "I understand Aquoral contains aspartame (a sweetener) and should not be used by people with PKU (phenylketonuria). I do not have PKU.",
   "fr": "Je comprends qu’Aquoral contient de l’aspartame (un édulcorant) et ne doit pas être utilisé par les personnes atteintes de PCU (phénylcétonurie). Je ne suis pas atteint de PCU."
  },
- "42ea7538df55": {
-  "en": "2 × 10 mL · best value",
-  "fr": "2 × 10 mL · meilleure valeur"
- },
  "4484d09b3b03": {
   "en": "<1>Home</1> / Order",
   "fr": "<1>Accueil</1> / Commander"
@@ -59,9 +59,9 @@
   "en": "<1/> No prescription needed",
   "fr": "<1/> Sans ordonnance"
  },
- "681391fb6445": {
-  "en": "One 10 mL Aquoral spray canister",
-  "fr": "Un flacon vaporisateur Aquoral de 10 mL"
+ "682a6dbd5c16": {
+  "en": "Aquoral two-pack",
+  "fr": "Aquoral, emballage double"
  },
  "6c02abf3beed": {
   "en": "Decrease quantity",
@@ -79,6 +79,10 @@
   "en": "Aquoral ships anywhere in Canada. No prescription needed.",
   "fr": "Aquoral est livré partout au Canada. Sans ordonnance."
  },
+ "94b64e41e310": {
+  "en": "Order the Aquoral protective oral spray two-pack online: two 10 mL canisters, shipped across Canada. No prescription needed.",
+  "fr": "Commandez en ligne l’emballage double du vaporisateur de salive artificielle Aquoral : deux flacons de 10 mL, livrés partout au Canada. Sans ordonnance."
+ },
  "95c429a8b6fa": {
   "en": "<1/> Checkout opens soon",
   "fr": "<1/> Paiement bientôt offert"
@@ -87,17 +91,9 @@
   "en": "Subtotal",
   "fr": "Sous-total"
  },
- "9a14e1393d7d": {
-  "en": "Order Aquoral protective oral spray online: a single 10 mL canister or a box of two, shipped across Canada. No prescription needed.",
-  "fr": "Commandez en ligne le vaporisateur de salive artificielle Aquoral : un flacon de 10 mL ou une boîte de deux, livrés partout au Canada. Sans ordonnance."
- },
  "9e313bc108a0": {
   "en": "We pass it to checkout, where it is checked and applied.",
   "fr": "Nous le transmettons à la page de paiement, où il est vérifié et appliqué."
- },
- "b7152342a267": {
-  "en": "Size",
-  "fr": "Format"
  },
  "c7ccdf6273fd": {
   "en": "<1/> Ships across Canada",
@@ -123,10 +119,6 @@
   "en": "Order Aquoral | Aquoral Canada",
   "fr": "Commander Aquoral | Aquoral Canada"
  },
- "db9b9dabf3e2": {
-  "en": "10 mL · try it first",
-  "fr": "10 mL · pour l’essayer"
- },
  "dd47964e5f7b": {
   "en": "<1/> Secure checkout",
   "fr": "<1/> Paiement sécurisé"
@@ -139,10 +131,6 @@
   "en": "Before you order",
   "fr": "Avant de commander"
  },
- "f11dac67f411": {
-  "en": "Aquoral box of two 10 mL canisters with a spray canister",
-  "fr": "Boîte Aquoral de deux flacons de 10 mL avec un flacon vaporisateur"
- },
  "f406b49ac498": {
   "en": "Relief, delivered.",
   "fr": "Le soulagement, livré."
@@ -151,9 +139,9 @@
   "en": "I understand Aquoral is for relief of dry mouth symptoms, does not replace care from my healthcare provider, and I will stop use and contact a provider if I have side effects.",
   "fr": "Je comprends qu’Aquoral sert à soulager les symptômes de la bouche sèche, qu’il ne remplace pas les soins de mon professionnel de la santé et que je cesserai de l’utiliser et consulterai un professionnel si j’ai des effets secondaires."
  },
- "f94b473437a9": {
-  "en": "Box of 2 canisters",
-  "fr": "Boîte de 2 flacons"
+ "f6f8bdd13434": {
+  "en": "Two-pack",
+  "fr": "Emballage double"
  },
  "fb0ef5d17f64": {
   "en": "Have a discount code?",

@@ -4,7 +4,10 @@
   "open": true,
   "currency": "CAD",
   "options": {
-    "box":    { "variant": "68558843674857", "price": 85, "canisters": 2 },
-    "single": { "variant": "68558843642089", "price": 50, "canisters": 1 }
+    "pair": {
+      "variant": "68558843674857",
+      "price": 85,
+      "canisters": 2
+    }
   }
 }

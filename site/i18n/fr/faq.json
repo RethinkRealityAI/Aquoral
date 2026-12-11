@@ -27,10 +27,6 @@
   "en": "How long does relief last?",
   "fr": "Combien de temps dure le soulagement?"
  },
- "327a1fa29009": {
-  "en": "Two 10 mL canisters. You can also buy a single canister.",
-  "fr": "Deux flacons de 10 mL. Vous pouvez aussi acheter un seul flacon."
- },
  "39ac4af3f9b2": {
   "en": "Questions about Aquoral | Aquoral Canada",
   "fr": "Questions sur Aquoral | Aquoral Canada"
@@ -58,6 +54,10 @@
  "6fbba4f13de3": {
   "en": "How often can I use it?",
   "fr": "À quelle fréquence puis-je l’utiliser?"
+ },
+ "7258e9575c48": {
+  "en": "Not yet. A subscription with automatic delivery is planned. For now you can order a two-pack whenever you need it.",
+  "fr": "Pas encore. Un abonnement avec livraison automatique est prévu. Pour l’instant, vous pouvez commander un emballage double chaque fois que vous en avez besoin."
  },
  "739aee195be3": {
   "en": "What is the pH of Aquoral?",
@@ -123,6 +123,10 @@
   "en": "Yes. Aquoral’s OGT technology has been studied in clinical trials and laboratory tests. <1>See the evidence</1>.",
   "fr": "Oui. La technologie TGO d’Aquoral a été étudiée dans des essais cliniques et des tests en laboratoire. <1>Voir les données probantes</1>."
  },
+ "c1f3bb67de40": {
+  "en": "Two 10 mL canisters. Aquoral is sold as a two-pack.",
+  "fr": "Deux flacons de 10 mL. Aquoral est vendu en emballage double."
+ },
  "c9fa2b87604a": {
   "en": "OGT stands for Oxidized Glycerol Triesters, the active ingredient in Aquoral. In simple terms, OGT is oxygenated corn oil. Along with creating a protective layer that helps trap moisture in the oral mucosa, OGT has been shown to promote the good bacteria that help fight gingivitis, a risk factor for heart disease.",
   "fr": "TGO signifie triesters de glycérol oxydés, l’ingrédient actif d’Aquoral. En termes simples, le TGO est de l’huile de maïs oxygénée. En plus de créer une couche protectrice qui aide à retenir l’hydratation dans la muqueuse buccale, le TGO s’est révélé favoriser les bonnes bactéries qui aident à combattre la gingivite, un facteur de risque de maladie cardiaque."
@@ -146,9 +150,5 @@
  "f3a0db9677a5": {
   "en": "Up to six hours from a single use for many people.",
   "fr": "Jusqu’à six heures après une seule utilisation chez de nombreuses personnes."
- },
- "f849bfbf2534": {
-  "en": "Not yet. A subscription with automatic delivery is planned. For now you can order a single canister or a box of two whenever you need it.",
-  "fr": "Pas encore. Un abonnement avec livraison automatique est prévu. Pour l’instant, vous pouvez commander un flacon ou une boîte de deux chaque fois que vous en avez besoin."
  }
 }
