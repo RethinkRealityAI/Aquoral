@@ -374,7 +374,7 @@ sup a { text-decoration: none; font-size: .7em; color: var(--brand); }
 .stepper { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 0 28px; counter-reset: st; }
 .stepper li { flex: 1; display: grid; gap: 8px; font: 500 13px/1.3 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-muted); }
 .stepper li::before { content: ""; height: 4px; border-radius: 4px; background: var(--line); }
-.stepper li.done::before, .stepper li.on::before { background: var(--tide-600); }
+.stepper li.done::before, .stepper li.on::before { background: var(--orchid-500); }
 .stepper li.on { color: var(--ink); }
 .opt-group { display: grid; gap: 12px; margin-bottom: 28px; border: 0; padding: 0; }
 .opt-group legend { font: 600 18px/1.3 var(--font-display); margin-bottom: 12px; padding: 0; }
@@ -938,3 +938,21 @@ html[lang^="fr"] .sf-fr { display: none; }   /* French pages: the heading alread
 @media (max-width: 860px) { .hero-cta .btn { min-width: 0; white-space: normal; text-align: center; line-height: 1.15; } }
 /* Phones: long button labels (French especially) wrap instead of running off the screen */
 @media (max-width: 560px) { .btn { white-space: normal; text-align: center; max-width: 100%; } }
+
+/* Order page: Shopify hand-off (2026-12) */
+.order-visual img[hidden] { display: none; }
+.code-box { margin: 0 0 24px; }
+.code-box summary { cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; font: 600 16px/1.3 var(--font-display); color: var(--tide-600); text-decoration: underline; text-underline-offset: 3px; }
+.code-box[open] summary { text-decoration: none; }
+.code-box .field input { text-transform: uppercase; letter-spacing: .06em; }
+.checkout-note { margin: 12px 0 0; font-size: 15px; text-align: center; }
+[data-checkout][aria-busy="true"] { opacity: .7; cursor: progress; }
+.order-layout > * { min-width: 0; }
+.order-visual:has(img[data-visual]) { position: relative; }
+.opt-static { cursor: default; border-color: var(--orchid-500); box-shadow: 0 0 0 4px color-mix(in srgb, var(--orchid-500) 14%, transparent); margin-bottom: 24px; }
+.opt-static .opt-ic .icon { width: 24px; height: 24px; color: var(--orchid-500); }
+.order-visual img[data-visual] { position: absolute; inset: 8%; width: 84%; height: 84%; max-width: none; max-height: none; object-fit: contain; }
+.code-box .field input { width: 100%; min-width: 0; box-sizing: border-box; }
+.summary .row > span:last-child { text-align: right; }
+.summary .row { gap: 16px; }
+.summary .row[hidden], .trust-row[hidden] { display: none; }
