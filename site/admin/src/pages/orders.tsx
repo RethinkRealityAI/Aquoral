@@ -30,7 +30,7 @@ export function Orders() {
       <div class="card stat"><div class="label">Orders</div><div class="value num">{int(live.length)}</div></div>
       <div class="card stat"><div class="label">Order totals</div><div class="value num">{money(sum("total"))}</div></div>
       <div class="card stat"><div class="label">Discounts given</div><div class="value num">{money(sum("discount"))}</div></div>
-      <div class="card stat"><div class="label">Commission</div><div class="value num">{money(sum("commission"), true)}</div></div>
+      <div class="card stat"><div class="label">Average order</div><div class="value num">{money(live.length ? sum("total") / live.length : 0, true)}</div></div>
     </div>}
     <section class="card"><div class="card-b">{!data ? <Spinner /> : rows.length ? <>
       <OrdersTable rows={rows} partner />{data.more && <p class="muted">Showing the latest 100. Export the CSV for everything.</p>}</>

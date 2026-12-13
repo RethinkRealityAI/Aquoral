@@ -341,6 +341,21 @@ route("PATCH", "codes/:id", async ({ req, admin, params }) => {
   const cur = await one<Record<string, unknown>>("SELECT * FROM discount_codes WHERE id = $1", [params[0]]);
   if (!cur) throw new HttpError(404, "Code not found");
   const f = await codeFields({ ...cur, ...b }, await getSettings());
+  const wanted = str(b.code, 30);
+  if (wanted && wanted.toUpperCase() !== String(cur.code).toUpperCase()) {
+    // A new code text is a new Shopify discount. Its links (and so every printed QR) move to it; the old code
+    // ends unless keep_old is set. Past orders stay with the partner because they are stored per order.
+    const code = await uniqueCode(wanted);
+    const id = await insertCode(f, code, (cur.partner_id as string) ?? null);
+    await q("UPDATE links SET code_id = $2, updated_at = NOW() WHERE code_id = $1", [params[0], id]);
+    const sync = await pushCode(id);
+    if (b.keep_old !== true && cur.active) {
+      await q("UPDATE discount_codes SET active = false, sync_state = 'pending', updated_at = NOW() WHERE id = $1", [params[0]]);
+      await pushCode(params[0]);
+    }
+    await audit(admin.id, "code.replaced", code, { old: cur.code, offer: describe(f) });
+    return json({ ok: true, id, code, sync });
+  }
   const active = typeof b.active === "boolean" ? b.active : (cur.active as boolean);
   await q(`UPDATE discount_codes SET kind=$2, value=$3, once_per_customer=$4, usage_limit=$5, starts_at=$6, ends_at=$7, active=$8,
              sync_state='pending', updated_at=NOW() WHERE id=$1`,
@@ -440,11 +455,10 @@ route("GET", "export/orders.csv", async ({ url }) => {
   const rows = await q<Record<string, string | number | null>>(`
     SELECT to_char(o.ordered_at AT TIME ZONE 'America/Toronto', 'YYYY-MM-DD HH24:MI') AS date, o.name, p.name AS partner, o.code,
            o.units, o.subtotal::float, o.discount::float, o.total::float, o.refunded::float, o.province, o.financial_status,
-           CASE WHEN o.cancelled THEN 'yes' ELSE '' END AS cancelled, CASE WHEN o.test THEN 'yes' ELSE '' END AS test,
-           p.commission_rate::float, ROUND(o.subtotal * COALESCE(p.commission_rate, 0) / 100, 2)::float AS commission
+           CASE WHEN o.cancelled THEN 'yes' ELSE '' END AS cancelled, CASE WHEN o.test THEN 'yes' ELSE '' END AS test
       FROM partner_orders o LEFT JOIN partners p ON p.id = o.partner_id WHERE o.ordered_at >= $1 ORDER BY o.ordered_at`, [since]);
   const head = ["Date (Toronto)", "Order", "Partner", "Code", "Units", "Net sales (CAD)", "Discount", "Order total", "Refunded",
-    "Province", "Payment", "Cancelled", "Test", "Commission %", "Commission (CAD)"];
+    "Province", "Payment", "Cancelled", "Test"];
   const out = csv([head, ...rows.map((r) => Object.values(r))]);
   return new Response(out, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="aquoral-partner-orders.csv"`, "Cache-Control": "no-store" } });
 });
@@ -453,11 +467,10 @@ route("GET", "export/partners.csv", async ({ url }) => {
   const { since } = sinceOf(url);
   const rows = await partnerStats(since);
   const head = ["Partner", "Type", "City", "Province", "Status", "Contact", "Email", "Codes", "Scans", "Unique visitors", "Orders",
-    "Units", "Net sales (CAD)", "Discount given", "Order totals", "Commission %", "Commission owed (CAD)"];
+    "Units", "Net sales (CAD)", "Discount given", "Order totals"];
   const out = csv([head, ...rows.map((r) => [r.name, r.kind, r.city, r.province, r.status, r.contact_name, r.email,
     ((r.codes as { code: string }[] | null) || []).map((c) => c.code).join(" "), r.scans, r.visitors, r.orders, r.units,
-    r.net, r.discount, r.revenue, r.commission_rate === null ? null : Number(r.commission_rate),
-    r.commission_rate === null ? 0 : Math.round(Number(r.net) * Number(r.commission_rate)) / 100] as (string | number | null)[])]);
+    r.net, r.discount, r.revenue] as (string | number | null)[])]);
   return new Response(out, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="aquoral-partners.csv"`, "Cache-Control": "no-store" } });
 });
 

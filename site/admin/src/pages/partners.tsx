@@ -110,11 +110,7 @@ export function NewPartner({ onClose, onDone }: { onClose: () => void; onDone: (
         onInput={(e) => set({ slug: (e.target as HTMLInputElement).value.toLowerCase().replace(/[^a-z0-9-]/g, "-"), slugTouched: true })} /></div></Field>
     <Destination value={v.destination} onChange={(destination) => set({ destination })} />
 
-    <div class="section-t">Commission and notes</div>
-    <div class="grid2">
-      <Field label="Commission (optional)" id="pcr" error={errs.commission_rate} hint="Percent of their net sales, for the payout report">
-        <div class="input-group"><input id="pcr" class="input num" inputMode="decimal" placeholder="None" value={v.commission_rate} onInput={(e) => set({ commission_rate: (e.target as HTMLInputElement).value })} /><span class="addon end">%</span></div></Field>
-    </div>
+    <div class="section-t">Notes</div>
     <Field label="Notes" id="pno"><textarea id="pno" class="input" placeholder="Agreement details, shelf location, anything useful" value={v.notes} onInput={(e) => set({ notes: (e.target as HTMLTextAreaElement).value })} /></Field>
 
     {v.name && <div class="preview-box"><span class="muted">Summary</span>
@@ -149,7 +145,6 @@ function EditPartner({ p, onClose, onDone }: { p: any; onClose: () => void; onDo
       {inp("contact_name", "Contact person")}{inp("email", "Email", "email")}{inp("phone", "Phone", "tel")}{inp("city", "City")}
       <Field label="Province" id="e-prov" error={errs.province}><select id="e-prov" class="input" value={v.province} onChange={(e) => set({ province: (e.target as HTMLSelectElement).value })}>
         <option value="">Choose</option>{boot.provinces.map((x) => <option value={x} key={x}>{x}</option>)}</select></Field>
-      <Field label="Commission" id="e-cr" error={errs.commission_rate}><div class="input-group"><input id="e-cr" class="input num" placeholder="None" value={v.commission_rate} onInput={(e) => set({ commission_rate: (e.target as HTMLInputElement).value })} /><span class="addon end">%</span></div></Field>
     </div>
     <Field label="Notes" id="e-notes"><textarea id="e-notes" class="input" value={v.notes} onInput={(e) => set({ notes: (e.target as HTMLTextAreaElement).value })} /></Field>
   </Drawer>;
@@ -188,7 +183,6 @@ export function PartnerPage({ id }: { id: string }) {
   if (error) return <Empty icon="alert" title="Partner not found" action={<A href="/admin/partners" class="btn">Back to partners</A>}>{error}</Empty>;
   if (!data) return <Spinner />;
   const p = data.partner;
-  const commission = p.commission_rate !== null ? (Number(p.net) * Number(p.commission_rate)) / 100 : null;
   const setStatus = async (status: string) => {
     if (status !== "active" && !confirm(status === "archived" ? `Archive ${p.name}? Their codes and links stop working.` : `Pause ${p.name}? Their codes and links stop working until you resume them.`)) return;
     try { await api(`partners/${id}`, { method: "PATCH", body: { status } }); toast(status === "active" ? "Partner is active again. Resume their codes below." : `Partner ${status}`); reload(); }
@@ -216,7 +210,7 @@ export function PartnerPage({ id }: { id: string }) {
       <div class="card stat hero"><div class="label"><i><Icon n="dollar" /></i>Sales</div><div class="value num">{money(p.revenue)}</div><div class="sub">{money(p.net)} net of discounts and tax</div></div>
       <div class="card stat"><div class="label"><i><Icon n="cart" /></i>Orders</div><div class="value num">{int(p.orders)}</div><div class="sub">{int(p.units)} two-packs</div></div>
       <div class="card stat"><div class="label"><i><Icon n="scan" /></i>Scans and clicks</div><div class="value num">{int(p.scans)}</div><div class="sub">{int(p.visitors)} unique · {p.visitors ? pct((p.orders / p.visitors) * 100) : "0%"} convert</div></div>
-      <div class="card stat"><div class="label"><i><Icon n="percent" /></i>Commission</div><div class="value num">{commission === null ? "–" : money(commission, true)}</div><div class="sub">{p.commission_rate === null ? "No commission set" : `${Number(p.commission_rate)}% of net sales`}</div></div>
+      <div class="card stat"><div class="label"><i><Icon n="tag" /></i>Discount given</div><div class="value num">{money(p.discount)}</div><div class="sub">{p.orders ? `${money(Number(p.revenue) / Number(p.orders), true)} average order` : "No orders yet"}</div></div>
     </div>
 
     <div class="cols">
@@ -255,8 +249,6 @@ export function PartnerPage({ id }: { id: string }) {
           <div class="card-h"><h2>Details</h2></div>
           <div class="card-b"><dl class="kv">
             <dt>Added</dt><dd>{day(p.created_at)}</dd>
-            <dt>Commission</dt><dd>{p.commission_rate === null ? "None" : `${Number(p.commission_rate)}%`}</dd>
-            <dt>Discount given</dt><dd>{money(p.discount, true)}</dd>
           </dl>{p.notes && <p style={{ whiteSpace: "pre-wrap", margin: "14px 0 0", fontSize: 14 }}>{p.notes}</p>}</div>
         </section>
       </div>

@@ -63,7 +63,7 @@ export function Dashboard() {
       <div class="card stat hero"><div class="label"><i><Icon n="dollar" /></i>Partner sales</div><div class="value num">{money(t.revenue)}</div>
         <div class="sub"><Delta cur={t.revenue} prev={p?.revenue} />{money(t.discount)} in discounts</div></div>
       <div class="card stat"><div class="label"><i><Icon n="cart" /></i>Orders</div><div class="value num">{int(t.orders)}</div>
-        <div class="sub"><Delta cur={t.orders} prev={p?.orders} />{t.commission ? `${money(t.commission)} commission` : "with a partner code"}</div></div>
+        <div class="sub"><Delta cur={t.orders} prev={p?.orders} />with a partner code</div></div>
       <div class="card stat"><div class="label"><i><Icon n="scan" /></i>Scans and clicks</div><div class="value num">{int(t.scans)}</div>
         <div class="sub"><Delta cur={t.scans} prev={p?.scans} />{int(t.qr_scans)} from QR codes</div></div>
       <div class="card stat"><div class="label"><i><Icon n="trend" /></i>Conversion</div><div class="value num">{pct(conv)}</div>

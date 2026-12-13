@@ -70,26 +70,29 @@ export const codePayload = (v: any) => ({
 });
 
 export function EditCode({ code, onClose, onDone }: { code: any; onClose: () => void; onDone: () => void }) {
-  const [v, setV] = useState({ kind: code.kind, value: String(Number(code.value)), once_per_customer: code.once_per_customer,
+  const [v, setV] = useState<any>({ kind: code.kind, value: String(Number(code.value)), once_per_customer: code.once_per_customer,
     usage_limit: code.usage_limit ?? "", ends_at: dateInput(code.ends_at), code: code.code });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const save = async (extra: Record<string, unknown> = {}, which = "save") => {
     setBusy(which); setErrs({});
     try {
-      const { code: _c, ...p } = codePayload(v);
-      const r = await api(`codes/${code.id}`, { method: "PATCH", body: { ...p, ...extra } });
-      toast(r.sync?.ok ? "Saved and updated in Shopify" : r.sync?.error ? `Saved. Shopify: ${r.sync.error}` : "Saved", !!r.sync?.error && !/not connected/.test(r.sync.error));
+      const p = { ...codePayload(v), ...(which === "toggle" ? { code: code.code } : {}) };
+      const r = await api(`codes/${code.id}`, { method: "PATCH", body: { ...p, keep_old: v.keep_old, ...extra } });
+      toast(r.code ? `${r.code} is live. Links and QR codes now use it.` : r.sync?.ok ? "Saved and updated in Shopify" : r.sync?.error ? `Saved. Shopify: ${r.sync.error}` : "Saved", !!r.sync?.error && !/not connected/.test(r.sync.error));
       onDone();
     } catch (e) { if (e instanceof ApiError && e.field) setErrs({ [e.field]: e.message }); else toast((e as Error).message, true); }
     finally { setBusy(null); }
   };
-  return <Drawer title={`Edit ${code.code}`} sub="Changes apply in Shopify right away. The code itself can't be renamed." onClose={onClose}
+  const renamed = v.code && v.code !== code.code;
+  return <Drawer title={`Edit ${code.code}`} sub="Changes apply in Shopify right away. Links and printed QR codes always use the current code." onClose={onClose}
     footer={<>
       <Btn kind="ghost" icon={code.active ? "pause" : "play"} busy={busy === "toggle"} onClick={() => save({ active: !code.active }, "toggle")}>{code.active ? "Pause code" : "Resume code"}</Btn>
       <span style={{ flex: 1 }} /><Btn onClick={onClose}>Cancel</Btn><Btn kind="primary" busy={busy === "save"} onClick={() => save()}>Save</Btn></>}>
     {code.sync_error && <div class="banner"><Icon n="alert" /><div><b>Shopify said</b><p>{code.sync_error}</p></div></div>}
-    <CodeFields v={v} set={(p) => setV({ ...v, ...p })} errs={errs} showCode={false} />
+    <CodeFields v={v} set={(p) => setV({ ...v, ...p })} errs={errs} />
+    {renamed && <div class="note stack" style={{ gap: 8 }}><span><Icon n="info" />Saving makes <b class="mono">{v.code}</b> a new code in Shopify and moves this code's links and QR codes to it. Nothing needs reprinting. Past orders stay with this partner.</span>
+      <label class="check"><input type="checkbox" checked={!!v.keep_old} onChange={(e) => setV({ ...v, keep_old: (e.target as HTMLInputElement).checked })} /><span>Keep {code.code} working too (for people who already have it)</span></label></div>}
   </Drawer>;
 }
 
@@ -191,8 +194,8 @@ export function LinkDrawer({ link, partnerId, onClose, onDone }: { link?: any; p
 export function Destination({ value, onChange }: { value: string; onChange: (v: any) => void }) {
   const { boot } = useApp();
   return <div class="stack" style={{ gap: 8 }}>
-    {[["order", "Order page", "Recommended. Shows the product, the discount and the two safety questions (aspartame / PKU), then checkout."],
-      ["checkout", "Straight to checkout", "Fastest, but skips the safety questions on the order page."]].map(([k, t, d]) =>
+    {[["checkout", "Straight to checkout", "Fastest. Opens Shopify checkout with the two-pack in the cart and the code applied. Skips the order page's aspartame / PKU questions."],
+      ["order", "Order page", "Shows the product, the discount and the two safety questions first, then checkout."]].map(([k, t, d]) =>
       <label class="check" key={k} style={{ padding: "12px 14px", border: `1px solid ${value === k ? "var(--tide-400)" : "var(--line)"}`, borderRadius: 12, background: value === k ? "var(--tide-50)" : "#fff" }}>
         <input type="radio" name="dest" checked={value === k} onChange={() => onChange(k)} /><span><b style={{ fontWeight: 600 }}>{t}</b><br /><span class="muted" style={{ fontSize: 13 }}>{d}</span></span></label>)}
     {value === "checkout" && !boot.shop.open && <p class="note"><Icon n="info" />Checkout isn't open on the site yet, so these links use the order page until it opens.</p>}
