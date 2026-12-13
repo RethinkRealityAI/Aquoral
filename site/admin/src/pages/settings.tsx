@@ -67,7 +67,7 @@ function Defaults() {
       <div class="grid2">
         <Field label="Discount type" id="dk"><Seg label="Discount type" value={v.discountKind} options={[["percent", "Percent off"], ["amount", "Dollars off"]]} onChange={(discountKind) => setV({ ...v, discountKind })} /></Field>
         <Field label="Discount" id="dv" error={errs.discountValue}><div class="input-group">{v.discountKind === "amount" && <span class="addon">$</span>}<input id="dv" class="input num" value={v.discountValue} onInput={(e) => setV({ ...v, discountValue: (e.target as HTMLInputElement).value })} />{v.discountKind === "percent" && <span class="addon end">%</span>}</div></Field>
-        <Field label="Links open" id="dd"><select id="dd" class="input" value={v.destination} onChange={(e) => setV({ ...v, destination: (e.target as HTMLSelectElement).value })}><option value="checkout">Straight to checkout</option><option value="order">Order page</option></select></Field>
+        <Field label="Links open" id="dd"><select id="dd" class="input" value={v.destination} onChange={(e) => setV({ ...v, destination: (e.target as HTMLSelectElement).value })}><option value="order">Order page (recommended)</option><option value="checkout">Straight to checkout</option></select></Field>
       </div>
       <label class="check"><input type="checkbox" checked={v.oncePerCustomer} onChange={(e) => setV({ ...v, oncePerCustomer: (e.target as HTMLInputElement).checked })} /><span>Codes work once per customer</span></label>
       <Field label="Short links live at" id="su" error={errs.siteUrl} hint="Printed in QR codes. Change only if the site moves."><input id="su" class="input mono" value={v.siteUrl} onInput={(e) => setV({ ...v, siteUrl: (e.target as HTMLInputElement).value })} /></Field>

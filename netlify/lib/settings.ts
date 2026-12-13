@@ -14,7 +14,7 @@ export const DEFAULTS: Settings = {
   discountKind: "percent",
   discountValue: 10,
   oncePerCustomer: true,
-  destination: "checkout",              // the order page asks the PKU / aspartame questions before checkout
+  destination: "order",              // the order page asks the PKU / aspartame questions before checkout
   commissionRate: null,
   siteUrl: "https://aquoralspray.ca",
 };

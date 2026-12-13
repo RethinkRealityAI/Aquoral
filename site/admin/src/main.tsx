@@ -7,6 +7,7 @@ import { Partners, PartnerPage } from "./pages/partners";
 import { Links } from "./pages/links";
 import { Orders } from "./pages/orders";
 import { Studio } from "./pages/studio";
+import { Simulator } from "./pages/simulator";
 import { SettingsPage } from "./pages/settings";
 
 const NAV = [
@@ -15,6 +16,7 @@ const NAV = [
   { href: "/admin/links", label: "Links & codes", icon: "link", short: "Links" },
   { href: "/admin/studio", label: "QR posters", icon: "qr", short: "Posters" },
   { href: "/admin/orders", label: "Orders", icon: "receipt", short: "Orders" },
+  { href: "/admin/test", label: "Test checkout", icon: "cart", short: "Test" },
   { href: "/admin/settings", label: "Settings", icon: "sliders", short: "Settings" },
 ];
 
@@ -47,6 +49,7 @@ function Shell() {
   else if (parts[0] === "links") page = <Links />;
   else if (parts[0] === "orders") page = <Orders />;
   else if (parts[0] === "studio") page = <Studio />;
+  else if (parts[0] === "test") page = <Simulator />;
   else if (parts[0] === "settings") page = <SettingsPage />;
   else page = <div class="card card-b"><h1>Page not found</h1><A href="/admin/">Back to overview</A></div>;
   const current = (href: string): "page" | undefined => {
@@ -65,7 +68,7 @@ function Shell() {
       <A href="/admin/settings" class="icon-btn" aria-label="Settings"><Icon n="sliders" /></A>
     </header>
     <main class="main" id="main">{page}</main>
-    <nav class="tabbar" aria-label="Sections">{NAV.filter((n) => n.href !== "/admin/settings").map((n) =>
+    <nav class="tabbar" aria-label="Sections">{NAV.filter((n) => n.href !== "/admin/settings" && n.href !== "/admin/test").map((n) =>
       <A href={n.href} aria-current={current(n.href)} key={n.href}><Icon n={n.icon} />{n.short}</A>)}</nav>
     <Toasts />
   </div>;

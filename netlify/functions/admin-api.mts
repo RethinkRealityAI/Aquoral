@@ -9,7 +9,8 @@ import {
   login, logout, currentAdmin, requireRole, hashPassword, verifyPassword, passwordProblem, endOtherSessions,
   bootstrapNeeded, type Admin,
 } from "../lib/auth.ts";
-import { pushCode, fullSync, shopifyStatus, describe } from "../lib/shopify.ts";
+import { pushCode, fullSync, shopifyStatus, describe, gql } from "../lib/shopify.ts";
+import { LINK_SQL, resolveLink, codeProblem, pairOption, shopConfig, offerCookie, type LinkRow } from "../lib/resolve.ts";
 import { getSettings, saveSettings, DEFAULTS, type Settings } from "../lib/settings.ts";
 import shop from "../../site/shop.json" with { type: "json" };
 
@@ -370,6 +371,85 @@ route("POST", "codes/:id/sync", async ({ params }) => json({ sync: await pushCod
 route("GET", "links", async ({ url }) => {
   const { since, days } = sinceOf(url);
   return json({ days, links: await linksFor("", [], since) });
+});
+
+/* Checkout simulator: what a buyer gets from a link, with every check that could stop the discount. Counts nothing. */
+type Check = { id: string; status: "ok" | "warn" | "fail" | "info"; title: string; detail: string };
+
+async function storefrontState(domain: string): Promise<"open" | "password" | "unreachable"> {
+  const pair = pairOption();
+  let next = `https://${domain}/cart/${pair.variant}:1`;
+  try {
+    for (let i = 0; i < 4; i++) {
+      const r = await fetch(next, { redirect: "manual", signal: AbortSignal.timeout(5000), headers: { "User-Agent": "AquoralPartnerPortal/1.0 (checkout test)" } });
+      const loc = r.headers.get("location");
+      if (r.status >= 300 && r.status < 400 && loc) {
+        const u = new URL(loc, next);
+        if (/^\/password\/?$/.test(u.pathname)) return "password";
+        if (/\/checkouts?\//.test(u.pathname)) return "open";
+        next = u.toString(); continue;
+      }
+      return r.ok ? "open" : "unreachable";
+    }
+    return "open";
+  } catch { return "unreachable"; }
+}
+
+route("GET", "links/:id/simulate", async ({ params, url }) => {
+  const link = await one<LinkRow & { label: string; partner_id: string | null }>(
+    LINK_SQL.replace("SELECT l.id,", "SELECT l.label, l.partner_id, l.id,") + " WHERE l.id = $1", [params[0]]);
+  if (!link) throw new HttpError(404, "Link not found");
+  const lang = url.searchParams.get("lang") === "fr" ? "fr" : "en";
+  const via = url.searchParams.get("via") === "link" ? "link" : "qr";
+  const shopCfg = shopConfig(), pair = pairOption(), sh = shopifyStatus();
+  const r = resolveLink(link, lang, via);
+  const checks: Check[] = [];
+  const add = (id: string, status: Check["status"], title: string, detail: string) => checks.push({ id, status, title, detail });
+
+  if (!link.active) add("link", "fail", "Link is turned off", "Buyers land on the plain order page with no discount.");
+  else if (link.partner_status === "archived") add("link", "fail", "Partner is archived", "Buyers land on the plain order page with no discount.");
+  else if (link.partner_status === "paused") add("link", "warn", "Partner is paused", "The link still opens, but the partner's codes are paused.");
+  else add("link", "ok", "Link is on", `aquoralspray.ca/p/${link.slug} opens ${r.kind === "checkout" ? "Shopify checkout" : "the order page"}.`);
+
+  const problem = codeProblem(link);
+  if (problem) add("code", link.code ? "fail" : "warn", problem, link.code ? `${link.code} is not applied, so the buyer pays full price.` : "Buyers pay full price.");
+  else add("code", "ok", `${link.code} is applied`, `${describe({ kind: link.kind!, value: link.value! })}${link.partner_name ? `, from ${link.partner_name}` : ""}.`);
+
+  let codeInShopify: string | null = null;
+  if (!sh.configured) add("shopify", "warn", "Shopify isn't connected", "The code exists here but not in Shopify yet, so checkout would reject it.");
+  else if (link.code) {
+    try {
+      const d = await gql<{ codeDiscountNodeByCode: { codeDiscount: { status?: string; asyncUsageCount?: number } } | null }>(
+        "query($c: String!) { codeDiscountNodeByCode(code: $c) { codeDiscount { ... on DiscountCodeBasic { status asyncUsageCount } } } }", { c: link.code });
+      codeInShopify = d.codeDiscountNodeByCode?.codeDiscount?.status ?? "MISSING";
+      if (codeInShopify === "ACTIVE") add("shopify", "ok", "Shopify has the code", `Active in Shopify, used ${d.codeDiscountNodeByCode?.codeDiscount?.asyncUsageCount ?? 0} times.`);
+      else if (codeInShopify === "MISSING") add("shopify", "fail", "Shopify doesn't have this code", "Open the code and save it again, or press Sync now.");
+      else add("shopify", problem ? "info" : "fail", `Shopify says the code is ${codeInShopify.toLowerCase()}`, "Checkout won't apply it until it's active.");
+    } catch (e) { add("shopify", "warn", "Couldn't reach Shopify", (e as Error).message.slice(0, 200)); }
+  }
+
+  if (!shopCfg.open) add("site", "warn", "Online checkout is closed on the site", link.destination === "checkout"
+    ? "Until it opens, this link goes to the order page instead of checkout, and buyers can't pay yet."
+    : "Buyers see “Checkout opens soon” on the order page.");
+  const store = shopCfg.domain ? await storefrontState(shopCfg.domain) : "unreachable";
+  if (store === "password") add("store", "fail", "The Shopify store password is on", "Buyers who reach checkout see Shopify's password page. Turn it off in Shopify when you're ready to sell.");
+  else if (store === "open") add("store", "ok", "Shopify checkout is reachable", `Cart links on ${shopCfg.domain} open checkout.`);
+  else add("store", "warn", "Couldn't check the Shopify store", "The store didn't answer in time.");
+
+  if (r.kind === "checkout") add("safety", "info", "Skips the order page's safety questions", "Buyers go straight to checkout without the aspartame / PKU confirmation.");
+
+  const unit = Number(pair?.price || 0), qty = link.quantity || 1, subtotal = unit * qty;
+  const off = r.offer ? Math.round((r.offer.k === "percent" ? subtotal * r.offer.v / 100 : Math.min(r.offer.v, subtotal)) * 100) / 100 : 0;
+  const headers: Record<string, string> = {};
+  // The preview frame shows the order page's partner offer note: it reads this cookie (10 minutes, this browser only).
+  if (r.offer) headers["Set-Cookie"] = offerCookie(r.offer, url.protocol === "https:", 600);
+  return json({
+    link: { id: link.id, slug: link.slug, label: link.label, destination: link.destination, quantity: qty, partner_name: link.partner_name, partner_id: link.partner_id },
+    lang, via, kind: r.kind, redirect: r.to, code: r.code, offer: r.offer,
+    pricing: { unit, qty, subtotal, discount: off, total: Math.round((subtotal - off) * 100) / 100, currency: shopCfg.currency || "CAD" },
+    store, shopDomain: shopCfg.domain, checks,
+    simUrl: `/p/${encodeURIComponent(link.slug)}?sim&lang=${lang}${via === "qr" ? "&qr" : ""}`,
+  }, 200, headers);
 });
 
 route("GET", "links/:id", async ({ params, url }) => {

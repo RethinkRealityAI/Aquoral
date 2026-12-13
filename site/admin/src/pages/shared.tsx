@@ -33,6 +33,7 @@ export function LinkCard({ l, onEdit, partner }: { l: any; onEdit: () => void; p
       <div class="actions">
         <Btn kind="sm primary" icon="printer" onClick={() => navigate(`/admin/studio?link=${l.id}`)}>Make poster</Btn>
         <Btn kind="sm" icon="download" onClick={async () => download(await exportQrPng(qrUrl(boot.settings.siteUrl, l.slug)), `aquoral-qr-${l.slug}.png`)}>QR code</Btn>
+        <Btn kind="sm" icon="cart" onClick={() => navigate(`/admin/test?link=${l.id}`)}>Test</Btn>
         {canEdit(me) && <Btn kind="sm ghost" icon="edit" onClick={onEdit}>Edit</Btn>}
       </div>
     </div>
@@ -194,8 +195,8 @@ export function LinkDrawer({ link, partnerId, onClose, onDone }: { link?: any; p
 export function Destination({ value, onChange }: { value: string; onChange: (v: any) => void }) {
   const { boot } = useApp();
   return <div class="stack" style={{ gap: 8 }}>
-    {[["checkout", "Straight to checkout", "Fastest. Opens Shopify checkout with the two-pack in the cart and the code applied. Skips the order page's aspartame / PKU questions."],
-      ["order", "Order page", "Shows the product, the discount and the two safety questions first, then checkout."]].map(([k, t, d]) =>
+    {[["order", "Order page", "Recommended. Shows the product, the partner's discount and the two safety questions (aspartame / PKU), then checkout."],
+      ["checkout", "Straight to checkout", "Fastest. Opens Shopify checkout with the two-pack in the cart and the code applied, but skips the safety questions."]].map(([k, t, d]) =>
       <label class="check" key={k} style={{ padding: "12px 14px", border: `1px solid ${value === k ? "var(--tide-400)" : "var(--line)"}`, borderRadius: 12, background: value === k ? "var(--tide-50)" : "#fff" }}>
         <input type="radio" name="dest" checked={value === k} onChange={() => onChange(k)} /><span><b style={{ fontWeight: 600 }}>{t}</b><br /><span class="muted" style={{ fontSize: 13 }}>{d}</span></span></label>)}
     {value === "checkout" && !boot.shop.open && <p class="note"><Icon n="info" />Checkout isn't open on the site yet, so these links use the order page until it opens.</p>}
