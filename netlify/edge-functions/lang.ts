@@ -58,5 +58,5 @@ export default async (request: Request, context: Context) => {
 
 export const config: Config = {
   path: "/*",
-  excludedPath: ["/assets/*", "/api/*", "/.netlify/*", "/favicon.ico", "/robots.txt"],
+  excludedPath: ["/assets/*", "/api/*", "/admin", "/admin/*", "/p/*", "/.netlify/*", "/favicon.ico", "/robots.txt"],
 };

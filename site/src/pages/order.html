@@ -12,6 +12,11 @@
       <div style="display:flex;align-items:center;gap:16px;margin-bottom:8px"><span style="font:600 18px/1 var(--font-display)" id="qty-label">Quantity</span>
         <div class="qty" role="group" aria-labelledby="qty-label"><button type="button" data-qty="minus" aria-label="Decrease quantity">−</button><output name="qty" aria-live="polite">1</output><button type="button" data-qty="plus" aria-label="Increase quantity">+</button></div></div>
 
+      <div class="offer-note" data-offer hidden>
+        <span class="offer-ic" aria-hidden="true">{{icon:check-circle}}</span>
+        <div><p class="offer-eyebrow">Partner offer</p><p class="offer-title" data-offer-title></p><p class="offer-sub" data-offer-sub></p></div>
+      </div>
+
       <div class="summary" aria-live="polite">
         <div class="row"><span data-sum="label"></span><span data-sum="sub"></span></div>
         <div class="row" data-sum="code-row" hidden><span data-sum="code"></span><span>Applied at checkout</span></div>
