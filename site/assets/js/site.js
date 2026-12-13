@@ -117,9 +117,27 @@ const T = (s, ...a) => ((window.AQ_T && window.AQ_T[s]) || s).replace(/\{(\d)\}/
     const key = el => el.value || el.dataset.plan;
     let qty = 1;
     $$('input[name=plan], [data-plan]', order).forEach(el => { const o = opts[key(el)], p = $('[data-price]', el.closest('.opt')); if (o && p) p.textContent = fmt(o.price); });
-    const pre = new URLSearchParams(location.search).get('coupon');   // from the assessment result (order.html?coupon=SURVEY)
-    if (pre && /^[A-Z0-9-]{3,30}$/i.test(pre)) { code.value = pre.toUpperCase(); $('[data-code-box]', order).open = true; }
+    // Partner offer: /p/<slug> short links (netlify/functions/go.mts) set the aq-offer cookie {c: code, k: percent|amount,
+    // v: value, p: partner name} for 7 days, and send ?coupon=CODE. The assessment sends ?coupon=SURVEY with no cookie.
+    let offer = null;
+    try {
+      const raw = (document.cookie.match(/(?:^|;\s*)aq-offer=([A-Za-z0-9_-]+)/) || [])[1];
+      if (raw) {
+        const bin = atob(raw.replace(/-/g, '+').replace(/_/g, '/'));
+        const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0))));
+        if (o && typeof o.c === 'string' && /^[A-Z0-9_-]{3,30}$/i.test(o.c) && Number(o.v) > 0) offer = { c: o.c.toUpperCase(), k: o.k === 'amount' ? 'amount' : 'percent', v: Number(o.v), p: typeof o.p === 'string' ? o.p.slice(0, 80) : '' };
+      }
+    } catch (e) {}
+    const pre = new URLSearchParams(location.search).get('coupon') || (offer && offer.c);
+    if (pre && /^[A-Z0-9_-]{3,30}$/i.test(pre)) { code.value = pre.toUpperCase(); $('[data-code-box]', order).open = true; }
     const cleanCode = () => code.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const offerBox = $('[data-offer]', order);
+    if (offer && offerBox) {
+      const val = offer.k === 'amount' ? fmt(offer.v) : (offer.v / 100).toLocaleString(lang, { style: 'percent', maximumFractionDigits: 1 });
+      $('[data-offer-title]', offerBox).textContent = T('{0} off your order', val);
+      $('[data-offer-sub]', offerBox).textContent = offer.p ? T('Code {0} from {1} is filled in below and applied at checkout.', offer.c, offer.p) : T('Code {0} is filled in below and applied at checkout.', offer.c);
+    }
+    const showOffer = () => { if (offerBox) offerBox.hidden = !offer || cleanCode() !== offer.c; };
     const update = () => {
       const r = plan(), o = opts[key(r)] || { price: 0 };
       qtyOut.value = qty;
@@ -127,6 +145,7 @@ const T = (s, ...a) => ((window.AQ_T && window.AQ_T[s]) || s).replace(/\{(\d)\}/
       $('[data-sum=sub]', order).textContent = fmt(o.price * qty);
       $('[data-sum=total]', order).textContent = fmt(o.price * qty);
       const c = cleanCode(); $('[data-sum=code-row]', order).hidden = !c; $('[data-sum=code]', order).textContent = T('Code {0}', c);
+      showOffer();
     };
     $$('input[name=plan]', order).forEach(i => i.addEventListener('change', update));
     code.addEventListener('input', update);

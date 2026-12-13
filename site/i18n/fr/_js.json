@@ -47,6 +47,10 @@
   "en": "MOISTURE ESCAPING",
   "fr": "PERTE D’HUMIDITÉ"
  },
+ "3135d25114cb": {
+  "en": "Code {0} is filled in below and applied at checkout.",
+  "fr": "Le code {0} est déjà inscrit ci-dessous et sera appliqué au paiement."
+ },
  "3bf260c56b00": {
   "en": "Code {0}",
   "fr": "Code {0}"
@@ -103,6 +107,10 @@
   "en": "Use Aquoral before meetings, calls or long conversations.",
   "fr": "Utilisez Aquoral avant les réunions, les appels ou les longues conversations."
  },
+ "7ec99f889b20": {
+  "en": "{0} off your order",
+  "fr": "{0} de rabais sur votre commande"
+ },
  "824d76b124e6": {
   "en": "Learn more",
   "fr": "En savoir plus"
@@ -142,6 +150,10 @@
  "cd6278e665ce": {
   "en": "Read our guide to {0}.",
   "fr": "Lisez notre guide : {0}."
+ },
+ "cdd9a245d3b9": {
+  "en": "Code {0} from {1} is filled in below and applied at checkout.",
+  "fr": "Le code {0} de {1} est déjà inscrit ci-dessous et sera appliqué au paiement."
  },
  "db63500b34c3": {
   "en": "Severe dry mouth",

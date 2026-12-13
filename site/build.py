@@ -252,6 +252,20 @@ def bundle_stage():
                         '--target=es2020', '--legal-comments=none', f'--outfile={out}', '--log-level=warning'], check=True)
     BUNDLED = True
 
+def build_admin():
+    """Partner portal (aquoralspray.ca/admin): a Preact app bundled from site/admin/src. English only, not part of i18n."""
+    src, out = HERE / 'admin', DIST / 'admin'
+    out.mkdir(parents=True, exist_ok=True)
+    shutil.copy(src / 'admin.css', out / 'admin.css')
+    if not ESBUILD.exists():
+        print('WARNING: esbuild not installed (run npm install); the partner portal was not built')
+        return
+    subprocess.run([str(ESBUILD), str(src / 'src' / 'main.tsx'), '--bundle', '--format=esm', '--minify', '--target=es2020',
+                    '--jsx=automatic', '--jsx-import-source=preact', '--legal-comments=none', f'--outfile={out / "admin.js"}',
+                    '--log-level=warning'], check=True)
+    h = hashlib.sha1((out / 'admin.js').read_bytes() + (out / 'admin.css').read_bytes()).hexdigest()[:10]
+    (out / 'index.html').write_text((src / 'index.html').read_text().replace('/admin/admin.css"', f'/admin/admin.css?v={h}"').replace('/admin/admin.js"', f'/admin/admin.js?v={h}"'))
+
 def source_pages():
     for f in sorted((SRC / 'pages').rglob('*.html')):
         rel = f.relative_to(SRC / 'pages')
@@ -287,6 +301,7 @@ def build():
     tokens = (DS / 'aquoral-tokens.css').read_text() if ARTIFACT else re.sub(r"@import url\('https://fonts\.googleapis\.com[^']*'\);\n?", '', (DS / 'aquoral-tokens.css').read_text())
     (DIST / 'assets' / 'css' / 'tokens.css').write_text(tokens)
     bundle_stage()
+    if not ARTIFACT: build_admin()
     if ARTIFACT:
         data = {n: base64.b64encode((HERE / 'assets' / 'models' / f'{n}.glb').read_bytes()).decode() for n in ['bottle', 'box']}
         (DIST / 'assets' / 'js' / 'models.js').write_text('window.AQ_GLB=' + json.dumps(data) + ';')
