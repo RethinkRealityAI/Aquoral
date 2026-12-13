@@ -134,11 +134,14 @@ async function codeFields(b: Record<string, unknown>, s: Settings) {
   };
 }
 
-async function uniqueCode(wanted: string): Promise<string> {
+async function uniqueCode(wanted: string, exceptId: string | null = null): Promise<string> {
   const code = wanted.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
   if (!CODE.test(code)) throw new HttpError(400, "Codes are 3 to 30 letters, numbers, - or _", "code");
   if (code === "SURVEY") throw new HttpError(409, "SURVEY is the assessment code. Choose another.", "code");
-  if (await one("SELECT 1 FROM discount_codes WHERE UPPER(code) = $1", [code])) throw new HttpError(409, `${code} is already used`, "code");
+  const used = await one<{ name: string | null }>(`SELECT p.name FROM discount_codes d LEFT JOIN partners p ON p.id = d.partner_id
+    WHERE UPPER(d.code) = $1 AND ($2::uuid IS NULL OR d.id <> $2::uuid)`, [code, exceptId]);
+  if (used) throw new HttpError(409, used.name ? `${code} already belongs to ${used.name}. Press Generate for a free one.` : `${code} is already used. Press Generate for a free one.`, "code");
+  if (await takenInShopify(code)) throw new HttpError(409, `Shopify already has a discount called ${code}. Press Generate for a free one.`, "code");
   return code;
 }
 
@@ -151,11 +154,28 @@ async function freeSlug(base: string): Promise<string> {
   return `${root}-${Date.now().toString(36)}`;
 }
 
+/** True when Shopify already has a discount with this code (one we didn't make). Unknown (not connected, error) = false. */
+async function takenInShopify(code: string): Promise<boolean> {
+  if (!shopifyStatus().configured) return false;
+  try {
+    const r = await gql<{ codeDiscountNodeByCode: { id: string } | null }>("query($c: String!) { codeDiscountNodeByCode(code: $c) { id } }", { c: code });
+    if (!r.codeDiscountNodeByCode) return false;
+    return !(await one("SELECT 1 FROM discount_codes WHERE shopify_id = $1", [r.codeDiscountNodeByCode.id]));
+  } catch { return false; }
+}
+
+const RESERVED_CODES = ["SURVEY"];
+
+/** A code built from the name and value that no code here or in Shopify uses: PHARMAPLUS15, then PHARMAPLUS15-2... */
 async function freeCode(name: string, value: number): Promise<string> {
   const root = codeFrom(name, value);
-  for (let i = 0; i < 50; i++) {
-    const c = i ? `${root}-${i + 1}` : root;
-    if (!(await one("SELECT 1 FROM discount_codes WHERE UPPER(code) = $1", [c]))) return c;
+  // Short name first (CLINIQUE10), then the fuller name (CLINIQUELAVAL10), then numbered (CLINIQUE10-2).
+  const full = codeFrom(name, value, 16);
+  const tries = [root, ...(full !== root ? [full] : []), ...Array.from({ length: 48 }, (_, i) => `${root}-${i + 2}`)];
+  for (const c of tries) {
+    if (RESERVED_CODES.includes(c) || await one("SELECT 1 FROM discount_codes WHERE UPPER(code) = $1", [c])) continue;
+    if (await takenInShopify(c)) continue;
+    return c;
   }
   return `${root}-${Date.now().toString(36).toUpperCase()}`;
 }
@@ -165,7 +185,7 @@ async function checkSlug(wanted: string, exceptId: string | null = null): Promis
   if (!SLUG.test(slug)) throw new HttpError(400, "Use lower-case letters, numbers and dashes (up to 48)", "slug");
   if (["admin", "api", "assets", "fr"].includes(slug)) throw new HttpError(400, "That link name is reserved", "slug");
   if (await one("SELECT 1 FROM links WHERE LOWER(slug) = $1 AND ($2::uuid IS NULL OR id <> $2::uuid)", [slug, exceptId])) {
-    throw new HttpError(409, `aquoralspray.ca/p/${slug} is already taken`, "slug");
+    throw new HttpError(409, `/p/${slug} is already taken. Press Generate for a free one.`, "slug");
   }
   return slug;
 }
@@ -313,10 +333,31 @@ route("GET", "codes", async () => json({
     FROM discount_codes d LEFT JOIN partners p ON p.id = d.partner_id ORDER BY d.created_at DESC`),
 }));
 
+// Auto-fill for codes and short links. Name falls back to the partner's name, then "Aquoral".
 route("GET", "suggest", async ({ url }) => {
-  const name = str(url.searchParams.get("name"), 120) || "offer";
+  let name = str(url.searchParams.get("name"), 120);
+  const partnerId = url.searchParams.get("partner_id");
+  if (!name && partnerId && /^[0-9a-f-]{36}$/.test(partnerId)) name = (await one<{ name: string }>("SELECT name FROM partners WHERE id = $1", [partnerId]))?.name || "";
+  name = name || "Aquoral";
   const value = Number(url.searchParams.get("value")) || (await getSettings()).discountValue;
-  return json({ slug: await freeSlug(name), code: await freeCode(name, value) });
+  const want = url.searchParams.get("want");
+  return json({
+    slug: want === "code" ? null : await freeSlug(name),
+    code: want === "slug" ? null : await freeCode(name, value),
+  });
+});
+
+// Live check while someone types their own code or short link.
+route("GET", "check", async ({ url }) => {
+  const code = url.searchParams.get("code"), slug = url.searchParams.get("slug"), except = url.searchParams.get("except");
+  try {
+    if (code !== null) {
+      const c = await uniqueCode(code, except && /^[0-9a-f-]{36}$/.test(except) ? except : null);
+      return json({ ok: true, message: `${c} is available` });
+    }
+    if (slug !== null) { const sl = await checkSlug(slug, except && /^[0-9a-f-]{36}$/.test(except) ? except : null); return json({ ok: true, message: `/p/${sl} is available` }); }
+  } catch (e) { if (e instanceof HttpError) return json({ ok: false, message: e.message }); throw e; }
+  return json({ ok: false, message: "Nothing to check" });
 });
 
 route("POST", "codes", async ({ req, admin }) => {
@@ -466,19 +507,27 @@ route("GET", "links/:id", async ({ params, url }) => {
 route("POST", "links", async ({ req, admin }) => {
   const b = await body(req);
   const s = await getSettings();
-  const label = reqStr(b, "label", "Link name", 120);
   const partnerId = optStr(b.partner_id, 36);
-  if (partnerId && !(await one("SELECT 1 FROM partners WHERE id = $1", [partnerId]))) throw new HttpError(400, "Partner not found", "partner_id");
+  const partner = partnerId ? await one<{ name: string }>("SELECT name FROM partners WHERE id = $1", [partnerId]) : null;
+  if (partnerId && !partner) throw new HttpError(400, "Partner not found", "partner_id");
+  // The name is optional: it defaults to the partner's name (or "Campaign link"), numbered if they already have links.
+  let label = str(b.label, 120);
+  if (!label) {
+    const base = partner ? `${partner.name} link` : "Campaign link";
+    const n = Number((await one<{ n: string }>("SELECT COUNT(*) AS n FROM links WHERE ($1::uuid IS NULL AND partner_id IS NULL) OR partner_id = $1::uuid", [partnerId]))?.n || 0);
+    label = n ? `${base} ${n + 1}` : base;
+  }
+  const nameBase = partner?.name || str(b.label, 120) || "Aquoral";
   let codeId = optStr(b.code_id, 36), created: string | null = null, sync = null;
   if (codeId && !(await one("SELECT 1 FROM discount_codes WHERE id = $1", [codeId]))) throw new HttpError(400, "Code not found", "code_id");
   if (!codeId && b.new_code && typeof b.new_code === "object") {     // a link with its own new code (campaign links)
     const nc = b.new_code as Record<string, unknown>;
     const f = await codeFields(nc, s);
-    created = str(nc.code, 30) ? await uniqueCode(str(nc.code, 30)) : await freeCode(label, f.value);
+    created = str(nc.code, 30) ? await uniqueCode(str(nc.code, 30)) : await freeCode(nameBase, f.value);
     codeId = await insertCode(f, created, partnerId);
     sync = await pushCode(codeId);
   }
-  const slug = str(b.slug, 48) ? await checkSlug(str(b.slug, 48)) : await freeSlug(label);
+  const slug = str(b.slug, 48) ? await checkSlug(str(b.slug, 48)) : await freeSlug(partner || str(b.label, 120) ? nameBase : "offer");
   const lf = linkFields(b, s);
   const row = await one<{ id: string }>(`
     INSERT INTO links (slug, label, partner_id, code_id, destination, lang, quantity, utm_source, utm_medium, utm_campaign)

@@ -40,8 +40,52 @@ export function LinkCard({ l, onEdit, partner }: { l: any; onEdit: () => void; p
   </div>;
 }
 
+
+/* ---------------- Auto-filled code / short link ----------------
+   Filled in from the name and offer while the person hasn't typed their own; "Generate" makes a fresh one;
+   anything typed is checked live (here and in Shopify). Clearing the box goes back to automatic. */
+export function AutoField({ what, id, label, hint, error, value, touched, base, partnerId, offerValue, exceptId, prefix, onChange, auto = true }: {
+  what: "code" | "slug"; id: string; label: string; hint?: string; error?: string; value: string; touched: boolean; base: string;
+  partnerId?: string; offerValue?: string | number; exceptId?: string; prefix?: string; auto?: boolean;
+  onChange: (value: string, touched: boolean) => void;
+}) {
+  const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const generate = async () => {
+    setBusy(true);
+    try {
+      const q = new URLSearchParams({ want: what, name: base || "", value: String(Number(offerValue) || "") });
+      if (partnerId) q.set("partner_id", partnerId);
+      const r = await api(`suggest?${q}`);
+      onChange(r[what] || "", false); setStatus(null);
+    } catch (e) { toast((e as Error).message, true); } finally { setBusy(false); }
+  };
+  // Automatic while untouched: follows the name and the offer.
+  useEffect(() => {
+    if (!auto || touched) return;
+    const t = setTimeout(generate, 350);
+    return () => clearTimeout(t);
+  }, [auto, touched, base, partnerId, offerValue]);
+  // Live check of a typed value.
+  useEffect(() => {
+    if (!touched || !value) { setStatus(null); return; }
+    const t = setTimeout(() => api(`check?${what}=${encodeURIComponent(value)}${exceptId ? `&except=${exceptId}` : ""}`).then(setStatus).catch(() => null), 400);
+    return () => clearTimeout(t);
+  }, [touched, value]);
+  const clean = (x: string) => what === "code" ? x.toUpperCase().replace(/[^A-Z0-9_-]/g, "") : x.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+  const note = error ? null : status ? <span class={`auto-note ${status.ok ? "ok" : "bad"}`}><Icon n={status.ok ? "check" : "alert"} />{status.message}</span>
+    : !touched && value ? <span class="auto-note"><Icon n="sparkles" />Made for you{what === "code" ? ", checked against Shopify" : ""}. Type to use your own.</span> : null;
+  return <Field label={label} id={id} error={error || (status && !status.ok ? status.message : undefined)} hint={note || hint}>
+    <div class="input-group">{prefix && <span class="addon">{prefix}</span>}
+      <input id={id} class="input mono" spellcheck={false} autocapitalize={what === "code" ? "characters" : "off"} value={value} aria-invalid={!!error || (status ? !status.ok : false)}
+        placeholder={busy ? "Generating…" : what === "code" ? "e.g. CLINIQUE10" : "e.g. clinique-laval"}
+        onInput={(e) => { const x = clean((e.target as HTMLInputElement).value); onChange(x, x !== ""); }} />
+      <button type="button" class="addon-btn" onClick={generate} disabled={busy} title={`Generate a ${what === "code" ? "code" : "short link"}`}>
+        <Icon n="sparkles" /><span>Generate</span></button></div></Field>;
+}
+
 /* ---------------- Code editor ---------------- */
-export function CodeFields({ v, set, errs, showCode = true }: { v: any; set: (p: any) => void; errs: Record<string, string>; showCode?: boolean }) {
+export function CodeFields({ v, set, errs, showCode = true, base = "", partnerId, exceptId, auto = true }: { v: any; set: (p: any) => void; errs: Record<string, string>; showCode?: boolean; base?: string; partnerId?: string; exceptId?: string; auto?: boolean }) {
   return <>
     <div class="grid2">
       <Field label="Discount type" id="ck"><Seg label="Discount type" value={v.kind} options={[["percent", "Percent off"], ["amount", "Dollars off"]]} onChange={(kind) => set({ kind })} /></Field>
@@ -50,9 +94,9 @@ export function CodeFields({ v, set, errs, showCode = true }: { v: any; set: (p:
           <input id="cv" class="input num" inputMode="decimal" value={v.value} aria-invalid={!!errs.value} onInput={(e) => set({ value: (e.target as HTMLInputElement).value })} />
           {v.kind === "percent" && <span class="addon end">%</span>}</div></Field>
     </div>
-    {showCode && <Field label="Code buyers see" id="cc" error={errs.code} hint="Letters and numbers. It's filled in for them by the link and QR code.">
-      <input id="cc" class="input mono" autocapitalize="characters" spellcheck={false} value={v.code} aria-invalid={!!errs.code}
-        onInput={(e) => set({ code: (e.target as HTMLInputElement).value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""), codeTouched: true })} /></Field>}
+    {showCode && <AutoField what="code" id="cc" label="Code buyers see" error={errs.code} hint="Filled in for buyers by the link and QR code."
+      value={v.code || ""} touched={!!v.codeTouched} base={base} partnerId={partnerId} offerValue={v.value} exceptId={exceptId} auto={auto}
+      onChange={(code, codeTouched) => set({ code, codeTouched })} />}
     <div class="grid2">
       <Field label="Usage limit (optional)" id="cu" error={errs.usage_limit} hint="Total uses across all buyers">
         <input id="cu" class="input num" inputMode="numeric" placeholder="No limit" value={v.usage_limit ?? ""} onInput={(e) => set({ usage_limit: (e.target as HTMLInputElement).value })} /></Field>
@@ -91,7 +135,7 @@ export function EditCode({ code, onClose, onDone }: { code: any; onClose: () => 
       <Btn kind="ghost" icon={code.active ? "pause" : "play"} busy={busy === "toggle"} onClick={() => save({ active: !code.active }, "toggle")}>{code.active ? "Pause code" : "Resume code"}</Btn>
       <span style={{ flex: 1 }} /><Btn onClick={onClose}>Cancel</Btn><Btn kind="primary" busy={busy === "save"} onClick={() => save()}>Save</Btn></>}>
     {code.sync_error && <div class="banner"><Icon n="alert" /><div><b>Shopify said</b><p>{code.sync_error}</p></div></div>}
-    <CodeFields v={v} set={(p) => setV({ ...v, ...p })} errs={errs} />
+    <CodeFields v={v} set={(p) => setV({ ...v, ...p, ...(p.code !== undefined && !p.codeTouched && p.code ? { codeTouched: true } : {}) })} errs={errs} auto={false} exceptId={code.id} base={code.partner_name || ""} partnerId={code.partner_id || undefined} />
     {renamed && <div class="note stack" style={{ gap: 8 }}><span><Icon n="info" />Saving makes <b class="mono">{v.code}</b> a new code in Shopify and moves this code's links and QR codes to it. Nothing needs reprinting. Past orders stay with this partner.</span>
       <label class="check"><input type="checkbox" checked={!!v.keep_old} onChange={(e) => setV({ ...v, keep_old: (e.target as HTMLInputElement).checked })} /><span>Keep {code.code} working too (for people who already have it)</span></label></div>}
   </Drawer>;
@@ -122,15 +166,6 @@ export function LinkDrawer({ link, partnerId, onClose, onDone }: { link?: any; p
       if (!link && partnerId) { const c = r.codes.find((c: any) => c.partner_id === partnerId && c.active); if (c) set({ code_id: c.id }); }
     }).catch(() => null);
   }, []);
-  // Suggest a link name and code from the label while the person hasn't typed their own.
-  useEffect(() => {
-    if (link || !v.label.trim()) return;
-    const t = setTimeout(() => api(`suggest?name=${encodeURIComponent(v.label)}&value=${Number(v.value) || 10}`).then((r) => {
-      setV((o: any) => ({ ...o, slug: o.slugTouched ? o.slug : r.slug, code: o.codeTouched ? o.code : r.code }));
-    }).catch(() => null), 300);
-    return () => clearTimeout(t);
-  }, [v.label, v.value]);
-
   const save = async () => {
     setBusy(true); setErrs({});
     try {
@@ -155,12 +190,13 @@ export function LinkDrawer({ link, partnerId, onClose, onDone }: { link?: any; p
   const chosen = codes.find((c) => c.id === v.code_id);
   return <Drawer title={link ? "Edit link" : "New link"} sub={link ? undefined : "A short link and QR code that open the order page with a discount filled in."} onClose={onClose}
     footer={<>{link && <Btn kind="ghost danger" icon="trash" onClick={del}>Delete</Btn>}<span style={{ flex: 1 }} /><Btn onClick={onClose}>Cancel</Btn>
-      <Btn kind="primary" busy={busy} onClick={save} disabled={!v.label.trim()}>{link ? "Save" : "Create link"}</Btn></>}>
-    <Field label="Name (only you see this)" id="ll" error={errs.label}><input id="ll" class="input" placeholder="e.g. Trade show booth, Instagram bio" value={v.label} onInput={(e) => set({ label: (e.target as HTMLInputElement).value })} /></Field>
-    <Field label="Short link" id="ls" error={errs.slug} hint={link ? "Changing it breaks QR codes already printed." : undefined}>
-      <div class="input-group"><span class="addon">{s.siteUrl.replace(/^https:\/\//, "")}/p/</span>
-        <input id="ls" class="input mono" value={v.slug} spellcheck={false} aria-invalid={!!errs.slug}
-          onInput={(e) => set({ slug: (e.target as HTMLInputElement).value.toLowerCase().replace(/[^a-z0-9-]/g, "-"), slugTouched: true })} /></div></Field>
+      <Btn kind="primary" busy={busy} onClick={save} disabled={!!link && !v.label.trim()}>{link ? "Save" : "Create link"}</Btn></>}>
+    <Field label={link ? "Name (only you see this)" : "Name (optional, only you see this)"} id="ll" error={errs.label}
+      hint={link ? undefined : "Leave it empty and we'll name it after the partner."}><input id="ll" class="input" placeholder="e.g. Trade show booth, Instagram bio" value={v.label} onInput={(e) => set({ label: (e.target as HTMLInputElement).value })} /></Field>
+    <AutoField what="slug" id="ls" label="Short link" error={errs.slug} hint={link ? "Changing it breaks QR codes already printed." : "Printed on posters. Short and easy to type."}
+      prefix={`${s.siteUrl.replace(/^https:\/\//, "")}/p/`} value={v.slug} touched={!!link || !!v.slugTouched} auto={!link}
+      base={v.label || partners.find((p) => p.id === v.partner_id)?.name || ""} exceptId={link?.id}
+      onChange={(slug, slugTouched) => set({ slug, slugTouched })} />
     <Field label="Partner (optional)" id="lp" error={errs.partner_id}>
       <select id="lp" class="input" value={v.partner_id} onChange={(e) => set({ partner_id: (e.target as HTMLSelectElement).value })} disabled={!!partnerId && !link}>
         <option value="">None: a campaign link</option>{partners.map((p) => <option value={p.id} key={p.id}>{p.name}</option>)}</select></Field>
@@ -170,7 +206,7 @@ export function LinkDrawer({ link, partnerId, onClose, onDone }: { link?: any; p
     {v.codeMode === "existing" && <Field label="Code" id="lc" error={errs.code_id}>
       <select id="lc" class="input" value={v.code_id} onChange={(e) => set({ code_id: (e.target as HTMLSelectElement).value })}>
         <option value="">Choose a code</option>{codeChoices.map((c) => <option value={c.id} key={c.id}>{c.code} · {offer(c.kind, c.value)}{c.partner_name ? ` · ${c.partner_name}` : ""}{c.active ? "" : " (paused)"}</option>)}</select></Field>}
-    {v.codeMode === "new" && <CodeFields v={v} set={set} errs={errs} />}
+    {v.codeMode === "new" && <CodeFields v={v} set={set} errs={errs} base={partners.find((p) => p.id === v.partner_id)?.name || v.label} partnerId={v.partner_id || undefined} />}
 
     <div class="section-t">Where it goes</div>
     <Destination value={v.destination} onChange={(destination) => set({ destination })} />

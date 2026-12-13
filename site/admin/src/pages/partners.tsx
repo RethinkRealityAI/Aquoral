@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { ApiError, api, ago, day, int, money, offer, pct } from "../api";
 import { A, Avatar, Badge, BarChart, Btn, CodeChip, Drawer, Empty, Field, Icon, RANGES, Seg, Spinner, canEdit, navigate, toast, useApp, useLoad, useRange } from "../ui";
-import { CodeFields, Destination, EditCode, LinkCard, LinkDrawer, codePayload, codeStatus } from "./shared";
+import { AutoField, CodeFields, Destination, EditCode, LinkCard, LinkDrawer, codePayload, codeStatus } from "./shared";
 import { ShopifyBanner } from "./dashboard";
 
 export const KIND_LABEL: Record<string, string> = { pharmacy: "Pharmacy", clinic: "Clinic", dental: "Dental office", distributor: "Distributor", retailer: "Retailer", other: "Other" };
@@ -63,12 +63,6 @@ export function NewPartner({ onClose, onDone }: { onClose: () => void; onDone: (
   const set = (p: any) => setV((o: any) => ({ ...o, ...p }));
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (!v.name.trim()) return;
-    const t = setTimeout(() => api(`suggest?name=${encodeURIComponent(v.name)}&value=${Number(v.value) || 10}`).then((r) =>
-      setV((o: any) => ({ ...o, slug: o.slugTouched ? o.slug : r.slug, code: o.codeTouched ? o.code : r.code }))).catch(() => null), 300);
-    return () => clearTimeout(t);
-  }, [v.name, v.value]);
   const codeV = { kind: v.kind2, value: v.value, code: v.code, once_per_customer: v.once_per_customer, usage_limit: v.usage_limit, ends_at: v.ends_at };
   const save = async () => {
     setBusy(true); setErrs({});
@@ -102,12 +96,11 @@ export function NewPartner({ onClose, onDone }: { onClose: () => void; onDone: (
 
     <div class="section-t">Discount for their customers</div>
     <label class="check"><input type="checkbox" checked={v.withCode} onChange={(e) => set({ withCode: (e.target as HTMLInputElement).checked })} /><span>Give this partner a discount code</span></label>
-    {v.withCode && <CodeFields v={codeV} errs={errs} set={(p) => set({ ...p, ...(p.kind ? { kind2: p.kind } : {}), kind: v.kind })} />}
+    {v.withCode && <CodeFields v={{ ...codeV, codeTouched: v.codeTouched }} errs={errs} base={v.name} auto={!!v.name.trim()} set={(p) => set({ ...p, ...(p.kind ? { kind2: p.kind } : {}), kind: v.kind })} />}
 
     <div class="section-t">Link and QR code</div>
-    <Field label="Short link" id="psl" error={errs.slug} hint="Printed on posters. Pick something short and easy to type.">
-      <div class="input-group"><span class="addon">{host}/p/</span><input id="psl" class="input mono" spellcheck={false} value={v.slug}
-        onInput={(e) => set({ slug: (e.target as HTMLInputElement).value.toLowerCase().replace(/[^a-z0-9-]/g, "-"), slugTouched: true })} /></div></Field>
+    <AutoField what="slug" id="psl" label="Short link" error={errs.slug} hint="Printed on posters. Short and easy to type." prefix={`${host}/p/`}
+      value={v.slug} touched={!!v.slugTouched} base={v.name} auto={!!v.name.trim()} onChange={(slug, slugTouched) => set({ slug, slugTouched })} />
     <Destination value={v.destination} onChange={(destination) => set({ destination })} />
 
     <div class="section-t">Notes</div>
@@ -157,10 +150,6 @@ function NewCode({ p, onClose, onDone }: { p: any; onClose: () => void; onDone: 
   const [v, setV] = useState<any>({ kind: s.discountKind, value: String(s.discountValue), code: "", once_per_customer: s.oncePerCustomer, usage_limit: "", ends_at: "" });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => api(`suggest?name=${encodeURIComponent(p.name)}&value=${Number(v.value) || 10}`).then((r) => setV((o: any) => ({ ...o, code: o.codeTouched ? o.code : r.code }))).catch(() => null), 250);
-    return () => clearTimeout(t);
-  }, [v.value]);
   const save = async () => {
     setBusy(true); setErrs({});
     try { const r = await api("codes", { method: "POST", body: { ...codePayload(v), partner_id: p.id } }); toast(`Code ${r.code} created`); onDone(); }
@@ -169,7 +158,7 @@ function NewCode({ p, onClose, onDone }: { p: any; onClose: () => void; onDone: 
   };
   return <Drawer title={`New code for ${p.name}`} sub="For a second offer, a season or a staff code. Attach it to a link to use it in a QR code." onClose={onClose}
     footer={<><Btn onClick={onClose}>Cancel</Btn><Btn kind="primary" busy={busy} onClick={save}>Create code</Btn></>}>
-    <CodeFields v={v} set={(x) => setV({ ...v, ...x })} errs={errs} />
+    <CodeFields v={v} set={(x) => setV((o: any) => ({ ...o, ...x }))} errs={errs} base={p.name} partnerId={p.id} />
   </Drawer>;
 }
 

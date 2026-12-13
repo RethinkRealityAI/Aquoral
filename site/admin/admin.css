@@ -405,3 +405,10 @@ table.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 
 .studio.sim .input { min-width: 0; width: 100%; }
 .checks p, .path p { overflow-wrap: anywhere; }
 .studio.sim .dl-row { flex-wrap: wrap; }
+.input-group .addon-btn { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 0; border-left: 1px solid var(--line); background: var(--hover); color: var(--tide-700, #04395A); font: 600 13px/1 inherit; cursor: pointer; white-space: nowrap; }
+.input-group .addon-btn:hover { background: var(--tide-50); }
+.input-group .addon-btn:disabled { opacity: .6; cursor: progress; }
+.input-group .addon-btn svg { width: 15px; height: 15px; color: var(--orchid-500, #E2188F); }
+@media (max-width: 420px) { .input-group .addon-btn span { display: none; } }
+.auto-note { display: inline-flex; gap: 6px; align-items: center; } .auto-note svg { width: 14px; height: 14px; flex: none; }
+.auto-note.ok { color: #17663A; } .auto-note.bad { color: #A4262C; }

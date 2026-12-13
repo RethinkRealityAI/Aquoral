@@ -72,11 +72,11 @@ export const slugify = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/g, "");
 
 /** "Pharma Plus Ottawa", 15 -> "PHARMAPLUS15" */
-export const codeFrom = (name: string, value: number) => {
+export const codeFrom = (name: string, value: number, max = 12) => {
   const words = name.normalize("NFKD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
   let stem = "";
-  for (const w of words) { if (stem && (stem + w).length > 12) break; stem += w; }   // whole words, up to 12 letters
-  stem = stem.slice(0, 12) || "PARTNER";
+  for (const w of words) { if (stem && (stem + w).length > max) break; stem += w; }   // whole words, up to max letters
+  stem = stem.slice(0, max) || "PARTNER";
   return `${stem}${Math.round(value)}`;
 };
 
