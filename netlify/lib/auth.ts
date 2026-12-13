@@ -62,7 +62,7 @@ export async function login(req: Request, emailIn: string, password: string, ip?
     if (count?.n === 0 && envEmail && envPw && email === envEmail && safeEqual(password, envPw)) {
       user = await one(`INSERT INTO admin_users (email, name, password_hash, role) VALUES ($1, $2, $3, 'owner')
                          RETURNING id, email, name, role, password_hash, disabled`,
-        [email, email.split("@")[0], await hashPassword(password)]);
+        [email, process.env.ADMIN_NAME || email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()), await hashPassword(password)]);
       await audit(user!.id, "owner.created", email);
     }
   }

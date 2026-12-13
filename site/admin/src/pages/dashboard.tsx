@@ -52,7 +52,7 @@ export function Dashboard() {
   return <>
     <div class="page-head">
       <div><h1>{hello}{first ? `, ${first[0].toUpperCase()}${first.slice(1)}` : ""}</h1>
-        <p>{empty ? "Set up your first distribution partner to start tracking scans and sales." : `${int(data.counts.partners)} active partners · ${int(data.counts.links)} live links · last Shopify sync ${ago(boot.lastSync?.at)}`}</p></div>
+        <p>{empty ? "Set up your first distribution partner to start tracking scans and sales." : `${int(data.counts.partners)} active ${data.counts.partners === 1 ? "partner" : "partners"} · ${int(data.counts.links)} live ${data.counts.links === 1 ? "link" : "links"} · ${boot.lastSync?.at ? `last Shopify sync ${ago(boot.lastSync.at)}` : "not synced with Shopify yet"}`}</p></div>
       <div class="actions"><Seg label="Date range" value={days} options={RANGES} onChange={setDays} /><SyncButton onDone={reload} />
         {canEdit(me) && <Btn kind="accent" icon="plus" onClick={() => setAdding(true)}>New partner</Btn>}</div>
     </div>

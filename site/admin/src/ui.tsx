@@ -162,7 +162,7 @@ export function Spinner() { return <div class="boot" style={{ minHeight: "40vh" 
 
 export function Delta({ cur, prev }: { cur: number; prev: number | null | undefined }) {
   if (prev === null || prev === undefined) return null;
-  if (!prev && !cur) return <span class="delta flat">0%</span>;
+  if (!prev && !cur) return null;
   if (!prev) return <span class="delta up">New</span>;
   const d = ((cur - prev) / prev) * 100;
   const k = Math.abs(d) < 0.5 ? "flat" : d > 0 ? "up" : "down";
