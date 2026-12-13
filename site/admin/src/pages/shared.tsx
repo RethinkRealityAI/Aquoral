@@ -1,6 +1,6 @@
 // Pieces shared by partner and link pages: link cards with QR, and the code / link editors.
 import { useEffect, useState } from "preact/hooks";
-import { ApiError, api, ago, dateInput, int, offer } from "../api";
+import { ApiError, api, ago, copy, dateInput, int, offer } from "../api";
 import { A, Badge, Btn, CopyBtn, Drawer, Field, Icon, QrSvg, Seg, canEdit, navigate, toast, useApp } from "../ui";
 import { download, exportQrPng } from "../qr/poster";
 
@@ -20,22 +20,25 @@ export function codeStatus(c: { active: boolean; sync_state: string; ends_at?: s
 export function LinkCard({ l, onEdit, partner }: { l: any; onEdit: () => void; partner?: boolean }) {
   const { boot, me } = useApp();
   const url = linkUrl(boot.settings.siteUrl, l.slug);
-  return <div class="link-card">
+  const [copied, setCopied] = useState(false);
+  return <div class={`link-card${l.active ? "" : " off"}`}>
     <div class="qr-thumb"><QrSvg text={qrUrl(boot.settings.siteUrl, l.slug)} /></div>
-    <div style={{ minWidth: 0 }}>
-      {partner && <p class="muted" style={{ margin: "0 0 2px", fontSize: 12.5, fontWeight: 500 }}>{l.partner_name ? <A href={`/admin/partners/${l.partner_id}`}>{l.partner_name}</A> : "Campaign"}</p>}
-      <h3>{l.label} {l.active ? <Badge kind="ok">On</Badge> : <Badge>Off</Badge>}</h3>
-      <div class="url"><a href={url} target="_blank" rel="noopener">{url.replace(/^https:\/\//, "")}</a><CopyBtn text={url} label="Copy link" /></div>
-      <div class="mini-stats"><span><b class="num">{int(l.scans)}</b>visits</span><span><b class="num">{int(l.qr_scans)}</b>from QR</span>
-        <span>{l.code ? <><span class="code-chip">{l.code}</span> {offer(l.code_kind, l.code_value)}</> : "No discount"}</span>
-        <span>{DEST[l.destination]}{l.lang !== "auto" ? ` · ${l.lang.toUpperCase()}` : ""}</span>
-        <span>Last visit {ago(l.last_hit)}</span></div>
-      <div class="actions">
-        <Btn kind="sm primary" icon="printer" onClick={() => navigate(`/admin/studio?link=${l.id}`)}>Make poster</Btn>
-        <Btn kind="sm" icon="download" onClick={async () => download(await exportQrPng(qrUrl(boot.settings.siteUrl, l.slug)), `aquoral-qr-${l.slug}.png`)}>QR code</Btn>
-        <Btn kind="sm" icon="cart" onClick={() => navigate(`/admin/test?link=${l.id}`)}>Test</Btn>
-        {canEdit(me) && <Btn kind="sm ghost" icon="edit" onClick={onEdit}>Edit</Btn>}
-      </div>
+    <div class="lc-main">
+      {partner && <p class="lc-owner">{l.partner_name ? <A href={`/admin/partners/${l.partner_id}`}>{l.partner_name}</A> : "Campaign"}</p>}
+      <h3>{l.label} {!l.active && <Badge>Off</Badge>}</h3>
+      <a class="url" href={url} target="_blank" rel="noopener" title="Open the link"><span class="host">{url.replace(/^https:\/\//, "").split("/p/")[0]}</span>/p/{l.slug}</a>
+      <p class="lc-offer">{l.code ? <><span class="code-chip">{l.code}</span> {offer(l.code_kind, l.code_value)}</> : "No discount"}
+        <span class="muted"> · {DEST[l.destination]}{l.lang !== "auto" ? ` · ${l.lang.toUpperCase()}` : ""}</span></p>
+      <p class="lc-stats"><b class="num">{int(l.scans)}</b> {Number(l.scans) === 1 ? "visit" : "visits"} · <b class="num">{int(l.qr_scans)}</b> from QR{l.last_hit ? ` · last ${ago(l.last_hit)}` : ""}</p>
+    </div>
+    <div class="lc-actions">
+      <Btn kind="sm primary" icon="printer" onClick={() => navigate(`/admin/studio?link=${l.id}`)}>Poster</Btn>
+      <Btn kind="sm" icon={copied ? "check" : "copy"} onClick={async () => { if (await copy(url)) { setCopied(true); toast("Link copied"); setTimeout(() => setCopied(false), 1600); } }}>{copied ? "Copied" : "Copy link"}</Btn>
+      <span class="grow" />
+      <button type="button" class="icon-btn" title="Download the QR code" aria-label={`Download the QR code for ${l.label}`}
+        onClick={async () => download(await exportQrPng(qrUrl(boot.settings.siteUrl, l.slug)), `aquoral-qr-${l.slug}.png`)}><Icon n="download" /></button>
+      <button type="button" class="icon-btn" title="Test what a buyer sees" aria-label={`Test ${l.label}`} onClick={() => navigate(`/admin/test?link=${l.id}`)}><Icon n="cart" /></button>
+      {canEdit(me) && <button type="button" class="icon-btn" title="Edit" aria-label={`Edit ${l.label}`} onClick={onEdit}><Icon n="edit" /></button>}
     </div>
   </div>;
 }

@@ -26,7 +26,7 @@ export function Links() {
       <div class="actions"><Seg label="Filter" value={who} options={[["all", "All"], ["partner", "Partners"], ["campaign", "Campaigns"]]} onChange={setWho} />
         {tab === "links" && <Seg label="Date range" value={days} options={RANGES} onChange={setDays} />}</div>
     </div>
-    {tab === "links" ? <section class="card"><div class="card-b">
+    {tab === "links" ? <section class="card flat-m"><div class="card-b">
       {!links.data ? <Spinner /> : shownLinks.length ? <div class="links-grid">{shownLinks.map((l: any) =>
         <LinkCard l={l} partner key={l.id} onEdit={() => setModal({ k: "link", l })} />)}</div>
         : <Empty icon="link" title="No links here yet" action={canEdit(me) && <Btn kind="primary" icon="plus" onClick={() => setModal({ k: "link" })}>New link</Btn>}>

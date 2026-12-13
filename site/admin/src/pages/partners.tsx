@@ -31,7 +31,7 @@ export function Partners() {
       <div class="actions"><Seg label="Show" value={show} options={[["active", "Current"], ["all", "Include archived"]]} onChange={setShow} />
         <a class="btn sm" href={`/api/admin/export/partners.csv?days=${days}`} download><Icon n="download" />Export CSV</a></div>
     </div>
-    <section class="card">{!data ? <Spinner /> : list.length ? <div class="table-wrap"><table class={`t stackable${loading ? " loading" : ""}`}>
+    <section class="card">{!data ? <Spinner /> : list.length ? <div class="table-wrap"><table class={`t stackable trio${loading ? " loading" : ""}`}>
       <thead><tr><th>Partner</th><th>Code</th><th class="r">Scans</th><th class="r">Orders</th><th class="r">Sales</th><th class="r">Conversion</th><th>Status</th></tr></thead>
       <tbody>{list.map((p: any) => <tr class="link" key={p.id} onClick={() => navigate(`/admin/partners/${p.id}`)}>
         <td class="full"><div class="who-cell"><Avatar name={p.name} /><div style={{ minWidth: 0 }}><A href={`/admin/partners/${p.id}`} style={{ color: "inherit", textDecoration: "none", fontWeight: 600 }}>{p.name}</A>
@@ -217,7 +217,7 @@ export function PartnerPage({ id }: { id: string }) {
         </section>
         <section class="card">
           <div class="card-h"><div><h2>Latest orders</h2><p>With this partner's codes, in this period</p></div><A href={`/admin/orders?partner=${id}`} class="btn sm ghost">All orders <Icon n="chevR" /></A></div>
-          <div class="card-b" style={{ paddingTop: 10 }}>{data.orders.length ? <OrdersTable rows={data.orders} />
+          <div class="card-b" style={{ paddingTop: 10 }}>{data.orders.length ? <OrdersTable rows={data.orders.slice(0, 6)} />
             : <Empty icon="receipt" title="No orders yet">Orders that use this partner's code show up here within the hour.</Empty>}</div>
         </section>
       </div>
@@ -235,10 +235,8 @@ export function PartnerPage({ id }: { id: string }) {
           </div>)}{!data.codes.length && <p class="muted" style={{ margin: 0 }}>No codes yet.</p>}</div></div>
         </section>
         <section class="card">
-          <div class="card-h"><h2>Details</h2></div>
-          <div class="card-b"><dl class="kv">
-            <dt>Added</dt><dd>{day(p.created_at)}</dd>
-          </dl>{p.notes && <p style={{ whiteSpace: "pre-wrap", margin: "14px 0 0", fontSize: 14 }}>{p.notes}</p>}</div>
+          <div class="card-h"><div><h2>Notes</h2><p>Partner since {day(p.created_at)}</p></div>{canEdit(me) && <Btn kind="sm ghost" icon="edit" onClick={() => setModal({ k: "edit" })}>{p.notes ? "Edit" : "Add a note"}</Btn>}</div>
+          <div class="card-b">{p.notes ? <p style={{ whiteSpace: "pre-wrap", margin: 0, fontSize: 14 }}>{p.notes}</p> : <p class="muted" style={{ margin: 0, fontSize: 13.5 }}>Nothing noted yet. Keep terms, contacts or reminders here.</p>}</div>
         </section>
       </div>
     </div>
@@ -250,7 +248,7 @@ export function PartnerPage({ id }: { id: string }) {
 }
 
 export function OrdersTable({ rows, partner }: { rows: any[]; partner?: boolean }) {
-  return <div class="table-wrap"><table class="t stackable"><thead><tr><th>Order</th><th>Date</th>{partner && <th>Partner</th>}<th>Code</th><th class="r">Net</th><th class="r">Discount</th><th class="r">Total</th><th>Payment</th></tr></thead>
+  return <div class="table-wrap"><table class={`t stackable${partner ? "" : " tight"}`}><thead><tr><th>Order</th><th>Date</th>{partner && <th>Partner</th>}<th>Code</th><th class="r">Net</th><th class="r">Discount</th><th class="r">Total</th><th>Payment</th></tr></thead>
     <tbody>{rows.map((o) => <tr key={o.shopify_id}>
       <td class="name">{o.name}{o.test && <Badge kind="warn" plain> Test</Badge>}</td>
       <td class="muted" style={{ whiteSpace: "nowrap" }}>{ago(o.ordered_at)}{o.province ? ` · ${o.province}` : ""}</td>

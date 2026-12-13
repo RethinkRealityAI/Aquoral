@@ -12,6 +12,8 @@ export function Orders() {
   useEffect(() => { api("partners?days=0").then((r) => setPartners(r.partners)).catch(() => null); }, []);
   const { data, reload } = useLoad(() => api(`orders?days=${days}${partner ? `&partner=${partner}` : ""}`), [days, partner]);
   const rows = data?.orders || [];
+  const [shown, setShown] = useState(25);
+  useEffect(() => setShown(25), [days, partner]);
   const live = rows.filter((o: any) => !o.test && !o.cancelled);
   const sum = (k: string) => live.reduce((s: number, o: any) => s + Number(o[k] || 0), 0);
   return <>
@@ -33,7 +35,9 @@ export function Orders() {
       <div class="card stat"><div class="label">Average order</div><div class="value num">{money(live.length ? sum("total") / live.length : 0, true)}</div></div>
     </div>}
     <section class="card"><div class="card-b">{!data ? <Spinner /> : rows.length ? <>
-      <OrdersTable rows={rows} partner />{data.more && <p class="muted">Showing the latest 100. Export the CSV for everything.</p>}</>
+      <OrdersTable rows={rows.slice(0, shown)} partner />
+      {rows.length > shown && <div class="more-row"><span class="muted">Showing {shown} of {rows.length}</span><button type="button" class="btn sm" onClick={() => setShown(shown + 25)}>Show 25 more</button></div>}
+      {shown >= rows.length && data.more && <p class="muted">Showing the latest 100. Export the CSV for everything.</p>}</>
       : <Empty icon="receipt" title="No orders in this period">{boot.shopify.configured ? "When a buyer uses a partner code at checkout, the order shows here." : "Orders appear once Shopify is connected and checkout is open."}</Empty>}</div></section>
   </>;
 }
