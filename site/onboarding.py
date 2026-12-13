@@ -32,6 +32,7 @@ STEPS = [
     ('contact_email', 'Your email', 'email', 'I\'ll send a copy of next steps here.', {'required': '', 'autocomplete': 'email'}),
     ('contact_phone', 'Your phone', 'tel', '', {'autocomplete': 'tel'}),
     ('contact_role', 'Your role', 'text', 'For example: Owner, Director.', {}),
+    ('setup_choice', 'How would you like to finish the Shopify setup?', 'radio', 'Either way, please answer the questions here: pricing, fulfilment and shipping are decisions only you can make.', {'options': ['Dapo enters everything in Shopify for us', 'We\'ll enter our business, tax and bank details in Shopify ourselves']}),
   ]},
   {'id': 'business', 'title': 'Business & tax', 'intro': 'The company that sells Aquoral in Canada. Shopify checks these against the government registry, so copy them exactly.', 'fields': [
     ('legal_name', 'Legal company name', 'text', 'Exactly as registered, including Inc., Ltd. or Corp.', {}),
@@ -58,7 +59,7 @@ STEPS = [
   ]},
   {'id': 'payouts', 'title': 'Payments & payouts', 'intro': 'How customers pay and where the money lands. Card payments go through Shopify Payments.', 'fields': [
     ('statement_descriptor', 'Name on customers\' card statements', 'text', 'Up to 22 letters, so customers recognise the charge.', {'maxlength': '22', 'placeholder': 'AQUORAL CANADA'}),
-    ('bank_method', 'Payout bank account', 'radio', 'A Canadian chequing account in CAD, in the company\'s name (savings accounts are not accepted).', {'options': ['Enter it here', 'We\'ll enter it in Shopify ourselves']}),
+    ('bank_method', 'Payout bank account', 'radio', 'A Canadian chequing account in CAD, in the company\'s name (savings accounts are not accepted). If you\'re entering it in Shopify yourselves, pick the second option and skip the numbers.', {'options': ['Enter it here', 'We\'ll enter it in Shopify ourselves']}),
     ('group:bank',),
     ('bank_holder', 'Account holder name', 'text', 'Must match the legal company name.', {'autocomplete': 'off'}),
     ('bank_name', 'Bank', 'text', 'For example: RBC, TD, Scotiabank.', {'autocomplete': 'off'}),
@@ -245,6 +246,7 @@ const val=n=>{const els=f.elements[n];if(!els)return'';if(els instanceof RadioNo
 function cond(){
  const oc=+(val('owner_count')||1);
  for(let i=1;i<=4;i++){const g=f.querySelector(`[data-group=owner${i}]`);g.hidden=i>oc}
+ if(/ourselves/.test(val('setup_choice'))&&!val('bank_method')){const r=[...f.elements.bank_method].find(e=>/ourselves/.test(e.value));if(r)r.checked=true}
  f.querySelector('[data-group=bank]').hidden=val('bank_method')!=='Enter it here';
  const show=(n,on)=>{const e=f.querySelector(`[data-field=${n}]`);if(e)e.hidden=!on};
  show('price_single',val('sell_single')==='Yes');
