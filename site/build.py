@@ -11,6 +11,7 @@ Placeholders: {{icon:name}} inline Lucide-style icons, {{base}} relative root ("
 """
 import base64, hashlib, html, json, pathlib, re, shutil, subprocess, sys
 import i18n   # Canadian French: catalog + segmenter (site/i18n.py, workflow in site/i18n/README.md)
+from onboarding import build_onboarding   # private client launch form (site/onboarding.py)
 
 HERE = pathlib.Path(__file__).resolve().parent
 SRC, DIST = HERE / 'src', HERE / 'dist'
@@ -308,6 +309,7 @@ def build():
         html = i18n.process(render(layout(meta, body, fbase, 'fr', rel.as_posix()), fbase), tr)
         out = DIST / 'fr' / rel; out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(fr_links(html, fbase)); count += 1
+    build_onboarding(DIST)   # private client launch form (English only, noindex), Netlify Forms 'launch-info'
     if missing:
         print(f'French: {len(missing)} strings have no translation yet (English shown). Run: python3 site/i18n.py status')
     # Cache-bust: tag every local CSS/JS reference with a hash of the built assets, so browsers never pair a new
