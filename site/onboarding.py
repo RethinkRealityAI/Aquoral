@@ -27,12 +27,9 @@ def owner_fields(n):
     ]
 
 STEPS = [
-  {'id': 'contact', 'title': 'About you', 'intro': 'Who is filling this in, so I know who to follow up with.', 'fields': [
-    ('contact_name', 'Your name', 'text', '', {'required': '', 'autocomplete': 'name'}),
-    ('contact_email', 'Your email', 'email', 'I\'ll send a copy of next steps here.', {'required': '', 'autocomplete': 'email'}),
-    ('contact_phone', 'Your phone', 'tel', '', {'autocomplete': 'tel'}),
-    ('contact_role', 'Your role', 'text', 'For example: Owner, Director.', {}),
-    ('setup_choice', 'How would you like to finish the Shopify setup?', 'radio', 'Either way, please answer the questions here: pricing, fulfilment and shipping are decisions only you can make.', {'options': ['Dapo enters everything in Shopify for us', 'We\'ll enter our business, tax and bank details in Shopify ourselves']}),
+  {'id': 'contact', 'title': 'Getting started', 'intro': 'Two quick questions, then the details.', 'fields': [
+    ('contact_email', 'Your email (optional)', 'email', 'So I can follow up on anything missing.', {'autocomplete': 'email'}),
+        ('setup_choice', 'How would you like to finish the Shopify setup?', 'radio', 'Either way, please answer the questions here: pricing, fulfilment and shipping are decisions only you can make.', {'options': ['Dapo enters everything in Shopify for us', 'We\'ll enter our business, tax and bank details in Shopify ourselves']}),
   ]},
   {'id': 'business', 'title': 'Business & tax', 'intro': 'The company that sells Aquoral in Canada. Shopify checks these against the government registry, so copy them exactly.', 'fields': [
     ('legal_name', 'Legal company name', 'text', 'Exactly as registered, including Inc., Ltd. or Corp.', {}),
@@ -268,9 +265,7 @@ let t;f.addEventListener('input',()=>{cond();progress();clearTimeout(t);t=setTim
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(+g.dataset.go);if(e.target.closest('[data-next]'))go(cur+1);if(e.target.closest('[data-prev]'))go(cur-1);if(e.target.closest('[data-again]'))go(0)});
 const err=f.querySelector('[data-err]');
 f.addEventListener('submit',async e=>{e.preventDefault();err.hidden=true;
- const need=[['contact_name',0,'your name'],['contact_email',0,'your email']].filter(([n])=>!val(n));
- const em=f.elements.contact_email;if(!need.length&&!em.checkValidity())need.push(['contact_email',0,'a valid email']);
- if(need.length){go(0);err.textContent=`Please add ${need.map(x=>x[2]).join(' and ')} on step 1 so I know who sent this.`;err.hidden=false;f.elements[need[0][0]].focus();return}
+ const em=f.elements.contact_email;if(em.value&&!em.checkValidity()){go(0);err.textContent='That email address doesn\'t look right. Fix it or leave it blank.';err.hidden=false;em.focus();return}
  if(!f.elements.consent.checked){err.textContent='Please tick the confirmation box above the Send button.';err.hidden=false;f.elements.consent.focus();return}
  const fd=new FormData(f);for(const k of new Set([...fd.keys()].filter(k=>k.endsWith('[]'))))fd.set(k,fd.getAll(k).join(', '));
  const b=f.querySelector('[data-submit]');b.disabled=true;b.textContent='Sending…';
