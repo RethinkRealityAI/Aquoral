@@ -27,8 +27,7 @@ def owner_fields(n):
     ]
 
 STEPS = [
-  {'id': 'contact', 'title': 'Getting started', 'intro': 'Two quick questions, then the details.', 'fields': [
-    ('contact_email', 'Your email (optional)', 'email', 'So I can follow up on anything missing.', {'autocomplete': 'email'}),
+  {'id': 'contact', 'title': 'Getting started', 'intro': 'One quick question, then the details.', 'fields': [
         ('setup_choice', 'How would you like to finish the Shopify setup?', 'radio', 'Either way, please answer the questions here: pricing, fulfilment and shipping are decisions only you can make.', {'options': ['Dapo enters everything in Shopify for us', 'We\'ll enter our business, tax and bank details in Shopify ourselves']}),
   ]},
   {'id': 'business', 'title': 'Business & tax', 'intro': 'The company that sells Aquoral in Canada. Shopify checks these against the government registry, so copy them exactly.', 'fields': [
@@ -265,7 +264,6 @@ let t;f.addEventListener('input',()=>{cond();progress();clearTimeout(t);t=setTim
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(+g.dataset.go);if(e.target.closest('[data-next]'))go(cur+1);if(e.target.closest('[data-prev]'))go(cur-1);if(e.target.closest('[data-again]'))go(0)});
 const err=f.querySelector('[data-err]');
 f.addEventListener('submit',async e=>{e.preventDefault();err.hidden=true;
- const em=f.elements.contact_email;if(em.value&&!em.checkValidity()){go(0);err.textContent='That email address doesn\'t look right. Fix it or leave it blank.';err.hidden=false;em.focus();return}
  if(!f.elements.consent.checked){err.textContent='Please tick the confirmation box above the Send button.';err.hidden=false;f.elements.consent.focus();return}
  const fd=new FormData(f);for(const k of new Set([...fd.keys()].filter(k=>k.endsWith('[]'))))fd.set(k,fd.getAll(k).join(', '));
  const b=f.querySelector('[data-submit]');b.disabled=true;b.textContent='Sending…';
