@@ -55,10 +55,6 @@
   "en": "Klonopin",
   "fr": "Klonopin"
  },
- "36a56cf54b34": {
-  "en": "Stimulants are often used to treat attention deficit-hyperactivity disorder (ADHD) or narcolepsy, but they <1>can also</1> cause dry mouth. This symptom is usually most noticeable when you first start taking your medication, but some people struggle with it long-term and need to seek dry mouth treatment options for relief. These are some of the most well-known stimulants that lead to dry mouth:",
-  "fr": "Les stimulants sont souvent utilisés pour traiter le trouble du déficit de l’attention avec hyperactivité (TDAH) ou la narcolepsie, mais ils <1>peuvent aussi</1> causer la bouche sèche. Ce symptôme est habituellement plus marqué au début de la prise du médicament, mais certaines personnes en souffrent à long terme et doivent chercher des options de traitement contre la bouche sèche pour se soulager. Voici quelques-uns des stimulants les plus connus qui causent la bouche sèche :"
- },
  "3963aeb42fd4": {
   "en": "Celexa",
   "fr": "Celexa"
@@ -198,6 +194,10 @@
  "b1bdaba949cf": {
   "en": "Bronchodilators that treat asthma",
   "fr": "Les bronchodilatateurs qui traitent l’asthme"
+ },
+ "b965596d0a1a": {
+  "en": "Stimulants are often used to treat attention deficit-hyperactivity disorder (ADHD) or narcolepsy, but they can also cause dry mouth. This symptom is usually most noticeable when you first start taking your medication, but some people struggle with it long-term and need to seek dry mouth treatment options for relief. These are some of the most well-known stimulants that lead to dry mouth:",
+  "fr": "Les stimulants sont souvent utilisés pour traiter le trouble du déficit de l’attention avec hyperactivité (TDAH) ou la narcolepsie, mais ils peuvent aussi causer la bouche sèche. Ce symptôme est habituellement plus marqué au début de la prise du médicament, mais certaines personnes en souffrent à long terme et doivent chercher des options de traitement contre la bouche sèche pour se soulager. Voici quelques-uns des stimulants les plus connus qui causent la bouche sèche :"
  },
  "c13f4fbe66de": {
   "en": "Norco",

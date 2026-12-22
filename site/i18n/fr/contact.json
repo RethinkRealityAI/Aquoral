@@ -3,13 +3,25 @@
   "en": "Report a side effect: contact us or your health professional. You can also report to Health Canada through MedEffect Canada.",
   "fr": "Signaler un effet secondaire : communiquez avec nous ou avec votre professionnel de la santé. Vous pouvez aussi faire une déclaration à Santé Canada par l’intermédiaire de MedEffet Canada."
  },
+ "12b2fa4f873e": {
+  "en": "Send us a message with this form and we’ll reply by email.",
+  "fr": "Écrivez-nous au moyen de ce formulaire et nous vous répondrons par courriel."
+ },
  "2d9b9be783a4": {
   "en": "Product question",
   "fr": "Question sur le produit"
  },
+ "4706cca695e2": {
+  "en": "Leave this field empty <1/>",
+  "fr": "Laissez ce champ vide <1/>"
+ },
  "47bab05e6586": {
   "en": "Send message <1/>",
   "fr": "Envoyer le message <1/>"
+ },
+ "5723b8cddc4a": {
+  "en": "Thank you. We’ll reply by email.",
+  "fr": "Merci. Nous vous répondrons par courriel."
  },
  "68f4145fee7d": {
   "en": "Message",
@@ -31,17 +43,17 @@
   "en": "Questions about Aquoral or your order? Contact Aquoral Canada.",
   "fr": "Des questions sur Aquoral ou sur votre commande? Communiquez avec Aquoral Canada."
  },
+ "9cf1b68c1b0e": {
+  "en": "Message sent",
+  "fr": "Message envoyé"
+ },
+ "a51b1e834f51": {
+  "en": "Tell me when ordering opens",
+  "fr": "M’aviser de l’ouverture des commandes"
+ },
  "b31c37822847": {
   "en": "Aquoral Canada",
   "fr": "Aquoral Canada"
- },
- "b7544233775f": {
-  "en": "Prototype: messages aren’t sent yet.",
-  "fr": "Prototype : les messages ne sont pas encore envoyés."
- },
- "b91b016d72e5": {
-  "en": "Customer care: <1>phone and email to be confirmed</1>",
-  "fr": "Service à la clientèle : <1>téléphone et courriel à confirmer</1>"
  },
  "b9f54ec49ec3": {
   "en": "My order",
