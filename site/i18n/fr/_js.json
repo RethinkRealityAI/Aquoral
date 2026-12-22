@@ -115,6 +115,10 @@
   "en": "Water helps for a few minutes. Aquoral forms a protective film that keeps moisture in for 4 to 6 hours.",
   "fr": "L’eau aide pendant quelques minutes. Aquoral forme un film protecteur qui retient l’hydratation de 4 à 6 heures."
  },
+ "8e3df45a49db": {
+  "en": "Copied",
+  "fr": "Copié"
+ },
  "90b53a1b2bf9": {
   "en": "Spray before meals",
   "fr": "Vaporisez avant les repas"
@@ -122,6 +126,10 @@
  "96a8dfd49244": {
   "en": "Keep sipping water through the day. If you still think something isn’t right, talk to your pharmacist or dentist.",
   "fr": "Continuez à boire de l’eau par petites gorgées au cours de la journée. Si vous pensez quand même que quelque chose ne va pas, parlez-en à votre pharmacien ou à votre dentiste."
+ },
+ "99ffae78ba96": {
+  "en": "Your message was not sent. Please check your connection and try again.",
+  "fr": "Votre message n’a pas été envoyé. Vérifiez votre connexion et réessayez."
  },
  "9c04c9720977": {
   "en": "Show as a list",

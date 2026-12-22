@@ -14,7 +14,13 @@ const T = (s, ...a) => ((window.AQ_T && window.AQ_T[s]) || s).replace(/\{(\d)\}/
   const setMenu = open => { menu?.classList.toggle('open', open); openBtn?.setAttribute('aria-expanded', String(open)); document.body.style.overflow = open ? 'hidden' : ''; if (open) $('a', menu)?.focus(); else openBtn?.focus(); };
   openBtn?.addEventListener('click', () => setMenu(true));
   $('.menu-close')?.addEventListener('click', () => setMenu(false));
-  addEventListener('keydown', e => { if (e.key === 'Escape' && menu?.classList.contains('open')) setMenu(false); });
+  addEventListener('keydown', e => {
+    if (!menu?.classList.contains('open')) return;
+    if (e.key === 'Escape') return setMenu(false);
+    if (e.key !== 'Tab') return;   // keep keyboard focus inside the open menu
+    const f = $$('a, button', menu).filter(x => x.offsetParent), first = f[0], last = f[f.length - 1], a = document.activeElement;
+    if (!menu.contains(a) || (e.shiftKey ? a === first : a === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  });
 
   /* Header glass follows the section under it. The whole site follows the theme (Dapo 2026-11-11: a true swap), except the
      inverted panels ([data-island] and inner-page heroes), which are white in the dark theme and navy in the light theme. */
@@ -133,8 +139,11 @@ const T = (s, ...a) => ((window.AQ_T && window.AQ_T[s]) || s).replace(/\{(\d)\}/
     $('[data-qty=minus]', order).addEventListener('click', () => { qty = Math.max(1, qty - 1); update(); });
     $('[data-qty=plus]', order).addEventListener('click', () => { qty = Math.min(10, qty + 1); update(); });
     const btn = $('[data-checkout]', order);
-    if (!shop.open || !shop.domain) { btn.hidden = true; $('[data-checkout-note]', order).hidden = true; $('[data-closed]', order).hidden = false; }
+    // site/shop.json "open": false shows "Checkout opens soon" (also rendered that way at build time, so nothing flashes)
+    const closed = !shop.open || !shop.domain;
+    if (closed) { btn.hidden = true; $('[data-checkout-note]', order).hidden = true; $('[data-when-open]', order).hidden = true; $('[data-closed]', order).hidden = false; }
     btn.addEventListener('click', () => {
+      if (closed) return;
       const missing = $$('[data-consent]', order).find(i => !i.checked);
       if (missing) { missing.reportValidity(); missing.focus(); return; }
       const o = opts[key(plan())];
@@ -148,6 +157,26 @@ const T = (s, ...a) => ((window.AQ_T && window.AQ_T[s]) || s).replace(/\{(\d)\}/
       location.href = `https://${shop.domain}/cart/${o.variant}:${qty}?${q}`;
     });
     update();
+  }
+
+  /* Contact form: Netlify Forms (form "contact"). Without JavaScript it posts normally and Netlify shows its own thank-you page. */
+  const contact = $('[data-contact]');
+  if (contact) {
+    const topic = new URLSearchParams(location.search).get('topic'), opt = $$('[data-topic-key]', contact).find(o => o.dataset.topicKey === topic);
+    if (opt) opt.selected = true;   // contact.html?topic=order-open, linked from the order page
+    const btn = $('button[type=submit]', contact), err = $('[data-contact-error]'), done = $('[data-contact-done]');
+    contact.addEventListener('submit', async e => {   // fires only once the browser's own field checks pass
+      e.preventDefault();
+      if (btn.disabled) return;
+      btn.disabled = true; btn.setAttribute('aria-busy', 'true'); err.textContent = '';
+      try {
+        const body = new URLSearchParams(new FormData(contact)); body.set('form-name', 'contact');
+        const r = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() });
+        if (!r.ok) throw new Error(r.status);
+        contact.hidden = true; done.hidden = false; done.focus();
+      } catch (_) { err.textContent = T('Your message was not sent. Please check your connection and try again.'); }
+      btn.disabled = false; btn.removeAttribute('aria-busy');
+    });
   }
 })();
 

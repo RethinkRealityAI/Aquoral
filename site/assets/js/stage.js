@@ -97,8 +97,10 @@ async function boot() {
   async function loadGLB(name) {
     const inline = window.AQ_GLB?.[name];
     if (inline) { const bin = Uint8Array.from(atob(inline), c => c.charCodeAt(0)); return loader.parseAsync(bin.buffer, ''); }
+    // The <head> preload has the built (fingerprinted) address of each model
+    const pre = document.querySelector(`link[rel="preload"][as="fetch"][href*="/${name}."]`)?.href;
     const base = document.querySelector('meta[name="aq-base"]')?.content || '';
-    return loader.loadAsync(`${base}assets/models/${name}.glb`);
+    return loader.loadAsync(pre || `${base}assets/models/${name}.glb`);
   }
   const modelsP = Promise.all([loadGLB('bottle'), loadGLB('box')]);
   modelsP.catch(() => {});
@@ -997,9 +999,22 @@ async function boot() {
     hotSvg.innerHTML = hotPills.map(() => '<g><path/><circle r="4.5"/><circle class="ring" r="10"/></g>').join('');
     document.body.append(hotSvg); document.documentElement.classList.add('hero-hot');
   }
+  /* Laptops: keep the labels off the hero text (2026-12-21: they covered the end of the French headline and of the intro
+     line at 1280-1440 px). Text line boxes are measured once per screen size, in page coordinates. */
+  let textRows = [], textKey = '';
+  function measureHeroText() {
+    const key = `${vw}x${vh}`; if (key === textKey) return; textKey = key; textRows = [];
+    hotPills.forEach(p => p.classList.remove('is-short'));
+    if (isPhone) return;
+    const add = r => { if (r.width) textRows.push([r.top + scrollY, r.bottom + scrollY, r.right]); };
+    for (const el of document.querySelectorAll('.hero-copy .eyebrow, .hero-copy h1, .hero-copy .lead')) { const range = document.createRange(); range.selectNodeContents(el); [...range.getClientRects()].forEach(add); }
+    document.querySelectorAll('.hero-cta .btn').forEach(b => add(b.getBoundingClientRect()));
+  }
+  const textEdge = (y0, y1) => textRows.reduce((m, [a, b, r]) => a - scrollY < y1 + 8 && b - scrollY > y0 - 8 ? Math.max(m, r + 16) : m, 8);
   const ws = new THREE.Vector3(), tmp2 = new THREE.Vector3();
   function updateHot(time) {
     if (!hotPills.length) return;
+    if (introDone) measureHeroText();
     const k = introDone ? clamp((heroW - .35) / .45, 0, 1) * presence : 0;
     hotSvg.style.opacity = k.toFixed(3); hotSvg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
     bottleG.getWorldScale(ws);
@@ -1011,9 +1026,11 @@ async function boot() {
       tmp2.copy(tmp); tmp2.x -= .13 * ws.x;                      // bottle's left silhouette edge
       const [ax, ay] = project(tmp2), [cx] = project(tmp);
       const bob = reduceMotion ? 0 : Math.sin(time * 1.1 + i * 2.1) * 5;
-      const w = pill.offsetWidth, h = pill.offsetHeight;
-      const reach = isPhone ? 14 : 46 + (i % 2) * 34;
-      const px = Math.max(8, ax - reach - w), py = ay - h / 2 + bob;
+      let w = pill.offsetWidth, h = pill.offsetHeight;
+      const reach = isPhone ? 14 : 46 + (i % 2) * 34, edge = textEdge(ay - h / 2 - 5, ay + h / 2 + 5);
+      // no room even right beside the bottle: all labels drop their second line (until the next resize)
+      if (ax - 14 - w < edge && !isPhone && introDone && scrollY < 40 && !pill.classList.contains('is-short')) { hotPills.forEach(p => p.classList.add('is-short')); w = pill.offsetWidth; h = pill.offsetHeight; }
+      const px = Math.max(8, Math.min(ax - 14 - w, Math.max(ax - reach - w, edge))), py = ay - h / 2 + bob;
       pill.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
       const ex = px + w, ey = ay + bob;
       const g = gs[i]; g.querySelector('path').setAttribute('d', `M${ex},${ey} L${ax},${ay}`);

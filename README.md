@@ -29,6 +29,16 @@ Then open http://localhost:8000. Useful query flags on any page with the 3D stag
 
 `python3 site/build.py --artifact` is the variant used for the claude.ai artifact preview (inlines the GLBs); you do not need it for Netlify.
 
+## What the build does to assets
+
+- `fingerprint()` in `site/build.py` joins and minifies the shared CSS, minifies the scripts, and copies CSS, JS, models
+  and images used by pages to `assets/h/<name>.<hash>.<ext>`. `netlify.toml` caches that folder for a year, so repeat
+  visits download only the HTML. Edit the originals in `site/assets/`; never link to `assets/h/` by hand.
+- `check_css()` stops the build on a CSS syntax error (an unclosed brace, a leftover merge marker).
+- The contact form posts to the Netlify form named `contact`, like the assessment. `site/shop.json` `"open"` decides
+  what the order page shows, at build time.
+- `404.html` and `fr/404.html` are the not-found pages.
+
 ## French (fr-CA)
 
 The build writes every page twice: English at `/` and Canadian French at `/fr/` (same file names), with

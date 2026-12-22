@@ -266,10 +266,11 @@
   }
 
   /* Copy code */
-  $('[data-copy]').addEventListener('click', async e => {
+  const copyBtn = $('[data-copy]'), label = $('[data-copied]', copyBtn).textContent;   // already in the page's language
+  copyBtn.addEventListener('click', async e => {
     const b = e.currentTarget, out = $('[data-copied]', b);
-    try { await navigator.clipboard.writeText(b.dataset.copy); out.textContent = 'Copied'; } catch { out.textContent = 'Code: ' + b.dataset.copy; }
-    setTimeout(() => (out.textContent = 'Copy'), 2200);
+    try { await navigator.clipboard.writeText(b.dataset.copy); out.textContent = T('Copied'); } catch { out.textContent = T('Code {0}', b.dataset.copy); }
+    setTimeout(() => (out.textContent = label), 2200);
   });
 
   /* Submission: Netlify Forms (leads with details) + Netlify Database (every completed assessment). Never blocks the result. */

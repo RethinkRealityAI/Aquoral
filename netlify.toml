@@ -22,8 +22,20 @@
   [headers.values]
     Content-Type = "model/gltf-binary"
 
+# Fingerprinted copies (site/build.py fingerprint()): the name changes with the content, so browsers can keep them for good.
+[[headers]]
+  for = "/assets/h/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 # Self-hosted fonts never change in place (a new font gets a new file name), so let browsers keep them.
 [[headers]]
   for = "/assets/fonts/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# Missing French addresses get the French "page not found" (English ones use /404.html automatically).
+[[redirects]]
+  from = "/fr/*"
+  to = "/fr/404.html"
+  status = 404

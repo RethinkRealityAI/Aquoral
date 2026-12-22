@@ -182,13 +182,27 @@ function init() {
   function renderOnce() { applyLayout(t); time.value = t * speed; bgU.uTime.value = t; renderer.render(scene, camera); }
   function frame(now) {
     if (!running) return;
-    const dt = Math.min((now - last) / 1000, .05); last = now;
+    const rawMs = now - last, dt = Math.min(rawMs / 1000, .05); last = now;
     t += dt * speed;
     renderOnce();
-    requestAnimationFrame(frame);
+    if (govern(rawMs)) requestAnimationFrame(frame); else { running = false; frozen = true; }
+  }
+  /* Weak devices: the clear-water material redraws the scene twice per frame. Under ~25 fps for a second, draw fewer
+     pixels in steps; if even the smallest size stays under ~8 fps, keep the last picture as a still, so the droplet
+     never makes scrolling or typing on the page stutter. Same idea as govern() in stage.js; ?q= turns it off. */
+  let frozen = false, avg = 16.7, slowFor = 0;
+  function govern(rawMs) {
+    if (params.has('q') || rawMs > 5000) return true;
+    avg += (Math.min(rawMs, 500) - avg) * .15;
+    slowFor = avg > 40 ? slowFor + rawMs : 0;
+    if (slowFor < 1000) return true;
+    slowFor = 0;
+    const p = renderer.getPixelRatio();
+    if (p > .75) { renderer.setPixelRatio(Math.max(.75, p - (avg > 120 ? 1 : .35))); layout(); renderOnce(); return true; }
+    return avg < 120;
   }
   function setRun(on) {
-    if (on === running) return;
+    if (on === running || (on && frozen)) return;
     running = on;
     if (on) { last = performance.now(); requestAnimationFrame(frame); }
   }

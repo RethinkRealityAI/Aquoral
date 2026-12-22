@@ -77,10 +77,11 @@ def icon(name, cls='icon'):
 LOGOS = {'secondary': (775.5, 387.0), 'primary': (414.7, 251.0)}
 def lockup(extra='', kind='secondary', base=''):
     w, h = LOGOS[kind]
+    lazy = ' loading="lazy"' if kind == 'primary' else ''   # footer: fetch only the variant the theme shows, near view
     src = f'{base}assets/img/logo/aquoral-logo-{kind}'
     return (f'<span class="brand-logo brand-logo-{kind} {extra}" role="img" aria-label="Aquoral">'
-            f'<img class="logo-c" src="{src}.svg" width="{w:.0f}" height="{h:.0f}" alt="" decoding="async">'
-            f'<img class="logo-w" src="{src}-white.svg" width="{w:.0f}" height="{h:.0f}" alt="" decoding="async"></span>')
+            f'<img class="logo-c" src="{src}.svg" width="{w:.0f}" height="{h:.0f}" alt="" decoding="async"{lazy}>'
+            f'<img class="logo-w" src="{src}-white.svg" width="{w:.0f}" height="{h:.0f}" alt="" decoding="async"{lazy}></span>')
 
 # Favicon set: the official tgo circle from the logo (was the stand-in spoke wheel until 2026-11-16). Lives in assets/img so the Coming Soon
 # gate's public-asset rule (/assets/img/*) serves it to locked visitors too. favicon.svg adds a white rim on dark tabs.
@@ -116,7 +117,7 @@ def lang_switch(lang, alt_href, where):
     names = {'en': 'English', 'fr': 'Français'}
     if where == 'header':
         return (f'<a class="lang-pill" href="{alt_href}" hreflang="{LANGS[other]}" lang="{LANGS[other]}" data-lang-switch="{other}" '
-                f'aria-label="{names[other]}" title="{names[other]}"><span aria-hidden="true">{other.upper()}</span></a>')
+                f'aria-label="{other.upper()}, {names[other]}" title="{names[other]}"><span aria-hidden="true">{other.upper()}</span></a>')
     opts = ''.join((f'<span class="ls-opt" aria-current="true" lang="{LANGS[l]}">{names[l]}</span>' if l == lang else
                     f'<a class="ls-opt" href="{alt_href}" hreflang="{LANGS[l]}" lang="{LANGS[l]}" data-lang-switch="{l}">{names[l]}</a>')
                    for l in ['en', 'fr'])
@@ -135,12 +136,38 @@ THEME_CHOICE = ('<div class="theme-choice" role="radiogroup" aria-label="Appeara
                 + ''.join(f'<button type="button" role="radio" aria-checked="false" data-theme-set="{v}">{l}</button>' for v, l in [('system', 'Auto'), ('light', 'Light'), ('dark', 'Dark')])
                 + '<span class="tc-pill" aria-hidden="true"></span></div></div>')
 
+# Fetch the next page's HTML when a visitor hovers or starts to tap its link, so moving around the site feels instant
+# (Chrome, Edge, Samsung Internet; others ignore it). Fetch only, never run: the pages start 3D and video. Addresses that
+# count visits, need a sign-in or leave the site are excluded, with and without a trailing path.
+PREFETCH = ('<script type="speculationrules">' + json.dumps({'prefetch': [{'where': {'and': [{'href_matches': '/*'}] + [
+    {'not': {'href_matches': p}} for d in ['p', 'api', 'admin', 'onboarding', 'assets', '.netlify'] for p in (f'/{d}', f'/{d}/*')]},
+    'eagerness': 'moderate'}]}, separators=(',', ':')) + '</script>')
+
 def layout(meta, body, base, lang='en', rel='index.html'):
     fr = lang == 'fr'
+    not_found = meta.get('notFound')   # 404.html is served at any address, so its links are root-relative (base "/")
     depth = len(pathlib.PurePosixPath(rel).parts) - 1
     # the same page in the other language, relative to this page
     alt_href = ('../' * (depth + 1) + rel) if fr else ('../' * depth + 'fr/' + rel)
     alt_href = re.sub(r'(^|/)index\.html$', r'\1', alt_href) or './'
+    if not_found: alt_href = '/' if fr else '/fr/'
+    # Link previews (WhatsApp, Messenger, LinkedIn, iMessage) need absolute addresses. The picture has no words on it, so
+    # both languages share it. i18n.py translates the og:title and og:description values.
+    desc = meta.get('description', '')
+    address = '<meta name="robots" content="noindex">' if not_found else f'''<link rel="canonical" href="{page_url(rel, lang)}">
+<link rel="alternate" hreflang="en-CA" href="{page_url(rel, 'en')}">
+<link rel="alternate" hreflang="fr-CA" href="{page_url(rel, 'fr')}">
+<link rel="alternate" hreflang="x-default" href="{page_url(rel, 'en')}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Aquoral Canada">
+<meta property="og:locale" content="{LANGS[lang].replace('-', '_')}">
+<meta property="og:url" content="{page_url(rel, lang)}">
+<meta property="og:title" content="{meta["title"]}">
+<meta property="og:description" content="{desc}">
+<meta property="og:image" content="{SITE_URL}/assets/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">'''
     js_t = (f'<script>window.AQ_T={json.dumps(i18n.load_js_catalog(), ensure_ascii=False)};</script>') if fr else ''
     nav_links = ''.join(f'<li><a href="{base}{href}"{" aria-current=\"page\"" if meta.get("nav") == key else ""}>{label}</a></li>' for key, label, href in NAV)
     mobile_links = ''.join(f'<li><a href="{base}{href}">{label}</a></li>' for key, label, href in NAV) + f'<li><a href="{base}assessment.html">Check my dry mouth</a></li><li><a href="{base}order.html">Order Aquoral</a></li><li><a href="{base}contact.html">Contact</a></li>'
@@ -161,11 +188,11 @@ def layout(meta, body, base, lang='en', rel='index.html'):
         body = re.sub(r'(<section class="page-hero"[^>]*>)', r'\1<div class="ph-fx" aria-hidden="true"><canvas></canvas></div><div class="ph-anchor" aria-hidden="true"></div>', body, count=1)
     hero_css = f'<link rel="stylesheet" href="{base}assets/css/page-hero.css">' if page_hero else ''
     drop_file = 'drop.bundle.js' if BUNDLED else 'drop.js'
-    hero_js = f'<script type="module" src="{base}assets/js/{drop_file}"></script>' if page_hero else ''
+    hero_js = f'<script type="module" fetchpriority="low" src="{base}assets/js/{drop_file}"></script>' if page_hero else ''
     return f'''<!doctype html>
 <html lang="{LANGS[lang]}" class="no-js">
 <head>
-{lang_detect(lang, alt_href)}
+{'' if not_found else lang_detect(lang, alt_href)}
 <script>try{{var t=localStorage.getItem('aq-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}}catch(e){{}}</script>
 <script type="importmap">{{"imports":{{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}}}</script>
 <meta charset="utf-8">
@@ -174,10 +201,7 @@ def layout(meta, body, base, lang='en', rel='index.html'):
 <meta name="description" content="{meta.get("description", "")}">
 <meta name="aq-base" content="{base}">
 <meta name="aq-page" content="{base}{'fr/' if fr else ''}">
-<link rel="canonical" href="{page_url(rel, lang)}">
-<link rel="alternate" hreflang="en-CA" href="{page_url(rel, 'en')}">
-<link rel="alternate" hreflang="fr-CA" href="{page_url(rel, 'fr')}">
-<link rel="alternate" hreflang="x-default" href="{page_url(rel, 'en')}">
+{address}
 {js_t}
 <meta name="theme-color" content="#041A2A">
 {FAVICON_LINKS.format(b=base)}
@@ -221,25 +245,29 @@ def layout(meta, body, base, lang='en', rel='index.html'):
         {lockup("footer-mark", "primary", base)}
         <p class="footer-blurb">Aquoral protective oral spray for lasting relief from the symptoms of dry mouth. Now available in Canada.</p>
       </div>
-      <div><h3>Product</h3><ul><li><a href="{base}how-it-works.html">How it works</a></li><li><a href="{base}how-to-use.html">How to use</a></li><li><a href="{base}evidence.html">Evidence</a></li><li><a href="{base}order.html">Order</a></li><li><a href="{base}faq.html">FAQ</a></li></ul></div>
-      <div><h3>Dry mouth</h3><ul><li><a href="{base}dry-mouth.html">Causes and who it helps</a></li><li><a href="{base}medications.html">Medications</a></li><li><a href="{base}conditions/cancer.html">Cancer treatment</a></li><li><a href="{base}conditions/sjogrens.html">Sjögren’s</a></li><li><a href="{base}conditions/cpap.html">CPAP and sleep apnea</a></li><li><a href="{base}conditions/diabetes.html">Diabetes</a></li><li><a href="{base}learn.html">Articles</a></li><li><a href="{base}assessment.html">Free dry mouth assessment</a></li></ul></div>
-      <div><h3>Company</h3><ul><li><a href="{base}contact.html">Contact</a></li><li><a href="{base}safety.html">Safety information</a></li><li><a href="{base}privacy.html">Privacy</a></li><li><a href="{base}terms.html">Terms</a></li></ul></div>
+      <div><h2>Product</h2><ul><li><a href="{base}how-it-works.html">How it works</a></li><li><a href="{base}how-to-use.html">How to use</a></li><li><a href="{base}evidence.html">Evidence</a></li><li><a href="{base}order.html">Order</a></li><li><a href="{base}faq.html">FAQ</a></li></ul></div>
+      <div><h2>Dry mouth</h2><ul><li><a href="{base}dry-mouth.html">Causes and who it helps</a></li><li><a href="{base}medications.html">Medications</a></li><li><a href="{base}conditions/cancer.html">Cancer treatment</a></li><li><a href="{base}conditions/sjogrens.html">Sjögren’s</a></li><li><a href="{base}conditions/cpap.html">CPAP and sleep apnea</a></li><li><a href="{base}conditions/diabetes.html">Diabetes</a></li><li><a href="{base}learn.html">Articles</a></li><li><a href="{base}assessment.html">Free dry mouth assessment</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="{base}contact.html">Contact</a></li><li><a href="{base}safety.html">Safety information</a></li><li><a href="{base}privacy.html">Privacy</a></li><li><a href="{base}terms.html">Terms</a></li></ul></div>
     </div>
     <div class="footer-base"><span>© 2026 Aquoral Canada. Aquoral is a registered trademark.</span><span>Prototype for review. Product claims pending Canadian label approval.</span></div>
   </div>
 </footer>
 <script src="{base}assets/js/site.js" defer></script>
+{'' if ARTIFACT else PREFETCH}
 {stage_js}
 {hero_js}
 </body>
 </html>
 '''
 
-def render(text, base):
+def render(text, base, lang='en'):
+    text = text.replace('{{lang}}', lang)
     text = re.sub(r'\{\{icon:([a-z-]+)(?::([a-z-]+))?\}\}', lambda m: icon(m.group(1), m.group(2) or 'icon'), text)
     text = re.sub(r'\{\{cause:([a-z-]+)\}\}', lambda m: cause_icon(m.group(1)), text)
     if '{{shop}}' in text:   # Shopify checkout config (site/shop.json) for the order page, as an HTML attribute value
-        text = text.replace('{{shop}}', html.escape(json.dumps({k: v for k, v in json.loads((HERE / 'shop.json').read_text()).items() if not k.startswith('_')}), quote=True))
+        shop = {k: v for k, v in json.loads((HERE / 'shop.json').read_text()).items() if not k.startswith('_')}
+        text = text.replace('{{shop}}', html.escape(json.dumps(shop), quote=True))
+        text = text.replace('{{if-open:hidden}}', 'hidden' if shop.get('open') else '').replace('{{if-closed:hidden}}', '' if shop.get('open') else 'hidden')
     return text.replace('{{base}}', base)
 
 def bundle_stage():
@@ -253,6 +281,48 @@ def bundle_stage():
                         '--target=es2020', '--legal-comments=none', f'--outfile={out}', '--log-level=warning'], check=True)
     BUNDLED = True
 
+def check_css():
+    """Stop the build on broken CSS. Browsers skip a rule they cannot read without a word: a leftover merge marker
+    in site.css hid the EN/FR button's styling on the live site for five weeks (2026-11-16 to 2026-12-21)."""
+    if not ESBUILD.exists(): return
+    for f in sorted((HERE / 'assets' / 'css').glob('*.css')):
+        r = subprocess.run([str(ESBUILD), str(f), '--log-level=warning', f'--outfile={DIST / "check.css"}'], capture_output=True, text=True)
+        (DIST / 'check.css').unlink(missing_ok=True)
+        if r.returncode or 'css-syntax-error' in r.stderr: sys.exit(f'Broken CSS in {f.name}:\n{r.stderr}')
+
+def fingerprint():
+    """Speed (2026-12-21): one minified stylesheet instead of four, minified scripts, and content-hashed copies in assets/h/
+    that browsers may keep for a year (netlify.toml). The name changes whenever the content does, so a new page can
+    never pair with an old stylesheet. Only what the HTML names is hashed; pictures used inside CSS, videos, fonts and
+    share pictures keep their plain names."""
+    A, H = DIST / 'assets', DIST / 'assets' / 'h'
+    H.mkdir()
+    def es(src, out, *args): subprocess.run([str(ESBUILD), str(src), '--minify', '--legal-comments=none', '--log-level=warning', f'--outfile={out}', *args], check=True)
+    main = A / 'css' / 'main.css'
+    main.write_text(''.join(f'@import "./{n}.css";\n' for n in ['fonts', 'tokens', 'site', 'page-hero']))
+    built = {}   # path under assets/ -> hashed path under assets/
+    def add(rel, src=None):
+        src = src or A / rel
+        p = pathlib.PurePosixPath(rel); name = f'{p.stem}.{hashlib.sha256(src.read_bytes()).hexdigest()[:10]}{p.suffix}'
+        shutil.copy(src, H / name); built[rel] = f'h/{name}'
+    tmp = DIST / '_min'; tmp.mkdir()
+    for n in ['main', 'assessment']:
+        es(A / 'css' / f'{n}.css', tmp / f'{n}.css', '--bundle', '--external:../fonts/*', '--external:../img/*'); add(f'css/{n}.css', tmp / f'{n}.css')
+    for n in ['site', 'assessment']:
+        es(A / 'js' / f'{n}.js', tmp / f'{n}.js', '--target=es2020'); add(f'js/{n}.js', tmp / f'{n}.js')
+    for n in ['stage', 'drop']: add(f'js/{n}.bundle.js')
+    for f in sorted((A / 'models').glob('*.glb')): add(f'models/{f.name}')
+    for f in sorted((A / 'img').rglob('*')):
+        if f.suffix in ('.webp', '.svg') and not f.name.startswith('favicon'): add(f.relative_to(A).as_posix())
+    shutil.rmtree(tmp); main.unlink()
+    sheets = re.compile(r'<link rel="stylesheet" href="([^"]*)assets/css/fonts\.css">\s*<link rel="stylesheet" href="[^"]*/tokens\.css">\s*'
+                        r'<link rel="stylesheet" href="[^"]*/site\.css">(?:\s*<link rel="stylesheet" href="[^"]*/page-hero\.css">)?')
+    ref = re.compile(r'(?<=["\s,])((?:\.\./)*|/)assets/((?:css|js|models|img)/[\w./-]+)(?=["\s])')
+    for f in DIST.rglob('*.html'):
+        if f.is_relative_to(DIST / 'onboarding'): continue
+        t = sheets.sub(lambda m: f'<link rel="stylesheet" href="{m.group(1)}assets/css/main.css">', f.read_text())
+        f.write_text(ref.sub(lambda m: f'{m.group(1)}assets/{built.get(m.group(2), m.group(2))}', t))
+
 def source_pages():
     for f in sorted((SRC / 'pages').rglob('*.html')):
         rel = f.relative_to(SRC / 'pages')
@@ -263,12 +333,13 @@ def source_pages():
 def english_pages():
     """English HTML of every page, for i18n.py (segment survey). Same markup as the build, without writing files."""
     for rel, meta, body in source_pages():
-        base = '../' * (len(rel.parts) - 1)
+        base = '/' if meta.get('notFound') else '../' * (len(rel.parts) - 1)
         yield rel.as_posix(), render(layout(meta, body, base, 'en', rel.as_posix()), base)
 
 def fr_links(html, fbase):
     """On a French page, links that point at the site root (fbase + page.html) go to fbase + fr/page.html.
     Links relative to the current folder already resolve inside fr/. Assets stay shared."""
+    if fbase == '/': return re.sub(r'href="/(?!assets/|fr/)([^"#?:]*\.html)', r'href="/fr/\1', html)   # 404 page
     def sub(m):
         path = m.group(2)
         if path.startswith(('assets/', 'fr/')) or m.group(1) != fbase: return m.group(0)
@@ -287,6 +358,7 @@ def build():
     # the site self-hosts the same fonts in assets/css/fonts.css instead.
     tokens = (DS / 'aquoral-tokens.css').read_text() if ARTIFACT else re.sub(r"@import url\('https://fonts\.googleapis\.com[^']*'\);\n?", '', (DS / 'aquoral-tokens.css').read_text())
     (DIST / 'assets' / 'css' / 'tokens.css').write_text(tokens)
+    check_css()
     bundle_stage()
     if ARTIFACT:
         data = {n: base64.b64encode((HERE / 'assets' / 'models' / f'{n}.glb').read_bytes()).decode() for n in ['bottle', 'box']}
@@ -298,21 +370,22 @@ def build():
     def tr(key):
         e = cat.get(i18n.key_hash(key))
         if e: return e['fr']
-        if key in ('EN', 'English'): return None   # the switch back to English is meant to stay English
+        if key in ('EN', 'English', 'EN, English'): return None   # the switch back to English is meant to stay English
         missing[key] = missing.get(key, 0) + 1
     for rel, meta, body in source_pages():
-        base = '../' * (len(rel.parts) - 1)
+        base = '/' if meta.get('notFound') else '../' * (len(rel.parts) - 1)
         out = DIST / rel; out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(render(layout(meta, body, base, 'en', rel.as_posix()), base)); count += 1
         # French: same page one folder deeper, translated segment by segment, page links moved into fr/
-        fbase = base + '../'
-        html = i18n.process(render(layout(meta, body, fbase, 'fr', rel.as_posix()), fbase), tr)
+        fbase = '/' if meta.get('notFound') else base + '../'
+        html = i18n.process(render(layout(meta, body, fbase, 'fr', rel.as_posix()), fbase, 'fr'), tr)
         out = DIST / 'fr' / rel; out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(fr_links(html, fbase)); count += 1
     build_onboarding(DIST)   # private client launch form (English only, noindex), Netlify Forms 'launch-info'
     if missing:
         print(f'French: {len(missing)} strings have no translation yet (English shown). Run: python3 site/i18n.py status')
-    # Cache-bust: tag every local CSS/JS reference with a hash of the built assets, so browsers never pair a new
+    if BUNDLED and not ARTIFACT: fingerprint()
+    # Cache-bust what is not fingerprinted (the private form, or every page when esbuild is missing): tag every local CSS/JS reference with a hash of the built assets, so browsers never pair a new
     # page with a stale cached stylesheet or script (2026-11-11: that rendered new markup unstyled on phones).
     h = hashlib.sha1(b''.join(f.read_bytes() for f in sorted((DIST / 'assets').rglob('*')) if f.suffix in ('.css', '.js'))).hexdigest()[:10]
     for f in DIST.rglob('*.html'):
